@@ -109,8 +109,21 @@ def list_current_and_upcoming_for_user(
 
 
 def find_upcoming_reserved_for_user(db: Session, user_id: int, now: datetime) -> list[Reservation]:
-    """D-51: 이용 제한 시 취소할 예약 = 그 학생의 RESERVED 중 start_at > now (시작순)."""
-    raise NotImplementedError("D-51 find_upcoming_reserved_for_user")
+    """D-51: 이용 제한 시 취소할 예약 = 그 학생의 RESERVED 중 start_at > now (시작순).
+
+    잠그지 않고 읽는다. RestrictionService가 건마다 예약을 잠근 뒤 다시 확인한다.
+    """
+    return list(
+        db.scalars(
+            select(Reservation)
+            .where(
+                Reservation.user_id == user_id,
+                Reservation.status == ReservationStatus.RESERVED,
+                Reservation.start_at > now,
+            )
+            .order_by(Reservation.start_at)
+        )
+    )
 
 
 def list_checked_in_between(db: Session, start: datetime, end: datetime) -> list[Reservation]:

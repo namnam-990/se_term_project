@@ -1,6 +1,7 @@
 """RestrictionService — 이용 제한 생성·갱신·해제. US-10(자동)·US-14(수동) 공용. Sprint 2 스켈레톤.
 
-담당: US-14 담당자가 만들고 US-10이 사용 (sprint2-plan.md 공유 부품)
+담당: apply_no_show_restriction·cancel_upcoming_reservations = US-10 담당 (공유 부품, US-14가 사용)
+      set_manual·release = US-14 담당 (sprint2-plan.md)
 명세서: FR-R-12, FR-X-12, FR-A-11, FR-A-21 / 설계서:
   UserRestriction(startsAt·endsAt·releasedAt·source)
 
@@ -18,12 +19,19 @@ D-51 이용 제한 상태 정의
   해제·만료돼도 취소된 예약은 복구하지 않는다.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
-from app.models import CancelOrigin, User, UserRestriction
+from app.models import (
+    CancelOrigin,
+    ReservationStatus,
+    RestrictionSource,
+    User,
+    UserRestriction,
+)
+from app.repositories import reservation_repository, restriction_repository
 
 # D-51: 이용 제한으로 취소된 예약의 cancel_reason (학생·관리자 취소 사유 목록과 구분)
 RESTRICTION_CANCEL_REASON = "USER_RESTRICTED"
@@ -40,9 +48,29 @@ class RestrictionService:
           ends_at=now+days) 추가
         - 이미 활성 제한이 있으면: 종료일 = max(기존 ends_at, now+days) — 관리자가 더 길게
           건 제한은 줄이지 않음
+          · 늘려야 하면 기존 행을 고치지 않고 AUTO_NO_SHOW 행을 새로 추가한다 (누가 언제
+            건 제한인지 이력이 남고, find_active는 가장 늦게 끝나는 행을 보므로 결과는 max)
+          · 기존 제한이 더 길면 새 행 없이 기존 제한을 그대로 반환
         - 그다음 self.cancel_upcoming_reservations(user.id, now, CancelOrigin.SYSTEM) (D-51 ②)
+        반환: 지금 적용 중인(가장 늦게 끝나는) 제한
         """
-        raise NotImplementedError("US-10 자동 제한")
+        new_end = now + timedelta(days=days)
+        active = restriction_repository.list_active(self.db, user.id, now)
+        if active and active[0].ends_at >= new_end:
+            restriction = active[0]
+        else:
+            restriction = restriction_repository.add(
+                self.db,
+                UserRestriction(
+                    user_id=user.id,
+                    source=RestrictionSource.AUTO_NO_SHOW,
+                    starts_at=now,
+                    ends_at=new_end,
+                    reason="노쇼 누적",
+                ),
+            )
+        self.cancel_upcoming_reservations(user.id, now, CancelOrigin.SYSTEM)
+        return restriction
 
     def set_manual(self, admin: User, user_id: int, until: date, reason: str | None) -> User:
         """US-14 AC1 (FR-A-11·21): 관리자 수동 제한.
@@ -84,6 +112,21 @@ class RestrictionService:
              penalty_applied = False
         - NoShowEvent를 만들지 않고 no_show_count도 그대로 (노쇼가 아님)
         - CANCELLED는 겹침 검사 대상이 아니므로 좌석은 즉시 가용
-        US-10(자동 제한)·US-14(수동 제한) 공용 — US-14 담당이 만들고 US-10이 사용.
+        US-10(자동 제한)·US-14(수동 제한) 공용 — US-10 담당이 만들고 US-14가 사용.
         """
-        raise NotImplementedError("D-51 제한 시 예약 취소")
+        cancelled = 0
+        for candidate in reservation_repository.find_upcoming_reserved_for_user(
+            self.db, user_id, now
+        ):
+            reservation = reservation_repository.lock_by_id(self.db, candidate.id)
+            # 잠그는 사이 취소됐으면 건너뜀 (시작 전이라 체크인은 불가하지만 방어적으로 확인)
+            if reservation is None or reservation.status != ReservationStatus.RESERVED:
+                continue
+            reservation.status = ReservationStatus.CANCELLED
+            reservation.cancel_reason = RESTRICTION_CANCEL_REASON
+            reservation.cancel_origin = origin
+            reservation.cancelled_by = cancelled_by
+            reservation.cancelled_at = now
+            reservation.penalty_applied = False
+            cancelled += 1
+        return cancelled

@@ -1,7 +1,8 @@
 """NoShowService — US-10 노쇼 자동 취소·카운터·자동 제한, US-11 패널티, US-14 초기화. Sprint
 2 스켈레톤.
 
-담당: US-10 담당자 (run·apply) / US-14 담당자 (reset) — sprint2-plan.md
+담당: US-10 담당자 (run·apply_penalty — apply_penalty는 공유 부품)
+      US-14 담당자 (reset) — sprint2-plan.md
 명세서: FR-C-04, FR-X-10~13, FR-X-22, FR-A-12 / 설계서 Core Flow 3
 
 결정
@@ -22,7 +23,10 @@
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
-from app.models import CancelOrigin, User
+from app.models import CancelOrigin, NoShowEvent, Reservation, User
+from app.repositories import no_show_event_repository
+from app.services.policy_service import PolicyService
+from app.services.restriction_service import RestrictionService
 
 
 class NoShowService:
@@ -50,7 +54,7 @@ class NoShowService:
         """
         raise NotImplementedError("US-10 노쇼 자동 취소 _auto_cancel()")
 
-    def apply_penalty(self, user_id: int, reservation_id: int, source: CancelOrigin) -> None:
+    def apply_penalty(self, user_id: int, reservation_id: int, source: CancelOrigin) -> bool:
         """노쇼 1건 반영 — US-10(source=SYSTEM)·US-11(source=ADMIN, 패널티 선택 시) 공용.
 
         **호출하는 쪽의 트랜잭션 안에서, 회원 행을 이미 잠근 상태로** 부른다 (D-36).
@@ -61,8 +65,32 @@ class NoShowService:
              RestrictionService.apply_no_show_restriction(user, now, policy.restriction_days)
              → 이 안에서 시작 전 예약도 취소됨 (D-51, 노쇼 카운터는 그대로)
           4. reservation.penalty_applied = True
+        반환: 반영했으면 True, 이 예약이 이미 집계돼 있으면 아무것도 바꾸지 않고 False.
         """
-        raise NotImplementedError("US-10 노쇼 반영 apply_penalty()")
+        if no_show_event_repository.exists_for_reservation(self.db, reservation_id):
+            return False  # 이중 집계 방지 (재실행·관리자 패널티 중복)
+
+        now = self.clock.now()
+        user = self.db.get(User, user_id)  # 호출자가 이미 잠금 → 세션에 있는 같은 객체
+        reservation = self.db.get(Reservation, reservation_id)
+        if user is None or reservation is None:
+            raise ValueError(f"apply_penalty 대상 없음: user={user_id}, rsv={reservation_id}")
+
+        no_show_event_repository.add(
+            self.db,
+            NoShowEvent(
+                user_id=user_id, reservation_id=reservation_id, source=source, occurred_at=now
+            ),
+        )
+        user.no_show_count = (user.no_show_count or 0) + 1
+        reservation.penalty_applied = True
+
+        policy = PolicyService(self.db).current()
+        if user.no_show_count >= policy.no_show_threshold:  # D-17(개정): 3회째부터 매번
+            RestrictionService(self.db, self.clock).apply_no_show_restriction(
+                user, now, policy.restriction_days
+            )
+        return True
 
     def reset(self, admin: User, user_id: int) -> User:
         """US-14 AC3 (FR-A-12): 노쇼 카운터 0 + 이력 보존 (설계서 "노쇼 누적 초기화·이력 보존").

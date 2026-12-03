@@ -7,14 +7,14 @@
 | 총 SP | **33 SP (Must만)** — Backlog v1.2.0 Sprint 2 37 SP 중 **Could 2개(US-16·17, 4 SP) 제외** (D-53). US-19 퇴실 추가는 Backlog 수정 (`decisions.md` 0장 5, D-47) |
 | 기준 문서 | 명세서 최우선, 미정·불일치는 [`decisions.md`](decisions.md) 3.2~3.5장(Sprint 2 결정)·5장(설계서 대비 기록) |
 
-## 1. 담당 배정 (⚠️ 제안안 — Sprint Planning에서 확정 후 수정)
+## 1. 담당 배정 (2026-12-03 수정안 — 팀 공유 후 확정)
 
 Sprint 1처럼 **기능 단위**로 나누고, 각자 Sprint 1 코드와 이어지게 했습니다.
 
 | 담당 | User Story | SP | 주 작업 파일 |
 |---|---|---|---|
-| 조성민 | US-10 노쇼 자동 처리 · 공유 부품(노쇼 패널티·자동 제한·제한 시 예약 취소) · 동시성 통합 테스트 | 8 | `services/no_show_service.py`(run·_auto_cancel·apply_penalty), `restriction_service.apply_no_show_restriction·cancel_upcoming_reservations`, `core/scheduler.py`, `tests/integration/test_us08_us10_race.py` |
-| 김현진 | US-07 QR 발급 · US-08 체크인 · US-12 대시보드 · US-15 정책 전환 | 15 | `services/qr_service.py`, `services/checkin_service.py`, `templates/checkin/kiosk.html`, `static/js/kiosk.js`, `static/vendor/jsQR.js`, `AdminDashboardService`(`services/admin_service.py`), `policy_service.update`, `templates/admin/dashboard·policy.html`, `static/js/reservation-history.js`(QR 보기 버튼) |
+| 조성민 | US-08 체크인 · US-10 노쇼 자동 처리 · 공유 부품(노쇼 패널티·자동 제한·제한 시 예약 취소) · 동시성 통합 테스트 | 13 | `services/checkin_service.py`, `templates/checkin/kiosk.html`, `static/js/kiosk.js`, `static/vendor/jsQR.js`, `services/no_show_service.py`(run·_auto_cancel·apply_penalty), `restriction_service.apply_no_show_restriction·cancel_upcoming_reservations`, `core/scheduler.py`, `tests/integration/test_us08_us10_race.py` |
+| 김현진 | US-07 QR 발급 · US-12 대시보드 · US-15 정책 전환 | 10 | `services/qr_service.py`, `AdminDashboardService`(`services/admin_service.py`), `policy_service.update`, `templates/admin/dashboard·policy.html`, `static/js/reservation-history.js`(QR 보기 버튼) |
 | 남준혁 | US-11 강제 취소 · US-13 학생 검색 · US-14 제한·초기화 · US-19 퇴실 | 10 | `AdminReservationService`·`AdminUserService`(`services/admin_service.py`), `restriction_service.set_manual·release`, `no_show_service.reset`, `reservation_service.checkout`, `templates/admin/users.html`, `static/js/admin-users.js`, `static/js/reservation-history.js`(퇴실 버튼) |
 
 **공유 부품** — 먼저 만드는 사람과 쓰는 사람이 정해져 있습니다.
@@ -37,8 +37,8 @@ Day 2~3 [조성민] 공유 부품 PR: apply_penalty · apply_no_show_restriction
           │
           ├──> [남준혁] US-11 강제 취소 (패널티 부여)      ※ 그 전에는 US-13 학생 검색 · US-19 퇴실 먼저
           ├──> [남준혁] US-14 제한·초기화 (set_manual → 예약 취소)
-          └──> [조성민] US-10 노쇼 자동 처리 ──┐
-       [김현진] US-07 QR ──> US-08 체크인 ─────┴──> [조성민] 통합 테스트 (체크인 vs 자동 취소)
+          └──> [조성민] US-08 체크인 ──> US-10 노쇼 자동 처리 ──> 통합 테스트 (체크인 vs 자동 취소)
+       [김현진] US-07 QR ··· (단말기 스캔 시연만 US-08과 연결)
        [김현진] US-12 대시보드 · US-15 정책 전환   (독립)
 마감-3일 Must AC 전체 점검 (Could US-16·17은 이번 스프린트 제외, D-53)
 마감-2일 통합 리허설 (4장)
@@ -82,7 +82,7 @@ Sprint 1과 같은 방식입니다.
 - [ ] AC2 취소·자동 취소 예약은 QR 비활성 + 사용 불가 안내 (D-33)
 - [ ] AC3 타인 예약 QR 요청 → 403, 코드 노출 없음
 
-### US-08 체크인 (Must / 5) — 담당: 김현진
+### US-08 체크인 (Must / 5) — 담당: 조성민
 - [ ] AC1 RESERVED + 시작 후 15분 이내 + 유효 QR → CHECKED_IN, 좌석 '사용 중' (D-30·32)
 - [ ] AC2 잘못된 코드 / 이미 체크인된 예약 → 거부 + 안내
 - [ ] AC3 시작 전 / 15분 경과 → 거부 + "체크인 가능 시간 아님" 안내

@@ -6,14 +6,28 @@
 
 from datetime import datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import NoShowEvent
 
 
+def exists_for_reservation(db: Session, reservation_id: int) -> bool:
+    """US-10·11: 이 예약이 이미 노쇼로 집계됐는가 (이중 집계 방지 — UNIQUE 전에 먼저 확인)."""
+    return (
+        db.scalar(select(NoShowEvent.id).where(NoShowEvent.reservation_id == reservation_id))
+        is not None
+    )
+
+
 def add(db: Session, event: NoShowEvent) -> NoShowEvent:
-    """US-10·11: 노쇼 1건 기록. UNIQUE 위반이면 이미 처리된 예약 → Service가 건너뛴다."""
-    raise NotImplementedError("US-10 no_show_event_repository.add")
+    """US-10·11: 노쇼 1건 기록. 호출 전에 exists_for_reservation으로 확인한다.
+
+    그래도 겹치면 reservation_id UNIQUE가 IntegrityError로 막아 트랜잭션 전체가 롤백된다.
+    """
+    db.add(event)
+    db.flush()
+    return event
 
 
 def mark_reset(db: Session, user_id: int, now: datetime) -> int:
