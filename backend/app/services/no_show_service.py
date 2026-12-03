@@ -59,6 +59,7 @@ class NoShowService:
           2. user.no_show_count += 1
           3. no_show_count ≥ policy.no_show_threshold 이면
              RestrictionService.apply_no_show_restriction(user, now, policy.restriction_days)
+             → 이 안에서 시작 전 예약도 취소됨 (D-51, 노쇼 카운터는 그대로)
           4. reservation.penalty_applied = True
         """
         raise NotImplementedError("US-10 노쇼 반영 apply_penalty()")

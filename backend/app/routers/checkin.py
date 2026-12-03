@@ -1,7 +1,9 @@
 """CheckIn Router — US-07 QR 발급 · US-08 체크인 (Sprint 2). 설계서 4장 API.
 
 - GET  /api/reservations/{id}/qr        학생 본인 (US-07)
-- POST /api/reservations/{id}/check-in  체크인 단말 = 관리자 로그인 화면 (US-08, D-30 해석)
+- POST /api/reservations/{id}/check-in  체크인 단말기
+  = 단말기 전용 ROLE_ADMIN 계정(seed `kiosk`)으로 로그인한 /kiosk 화면 (US-08, D-30).
+  학생 본인 확인은 QR 토큰으로 한다.
 """
 
 from fastapi import APIRouter, Depends

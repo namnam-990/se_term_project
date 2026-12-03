@@ -42,6 +42,9 @@ class Settings(BaseSettings):
 
     seed_admin_login_id: str = "admin"
     seed_admin_password: str = "Admin!2345"
+    # Sprint 2 D-30: 체크인 단말기 전용 계정 (ROLE_ADMIN, 실제 관리자 계정과 분리)
+    seed_kiosk_login_id: str = "kiosk"
+    seed_kiosk_password: str = "Kiosk!2345"
 
 
 @lru_cache

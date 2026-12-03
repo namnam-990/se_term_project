@@ -4,7 +4,7 @@ import pytest
 
 from app.models import Role
 
-pending = pytest.mark.skip(reason="US-17 구현 전 (Could) — 구현 후 이 데코레이터를 지우세요")
+pending = pytest.mark.skip(reason="US-17 (Could) — Sprint 2 제외 (D-53)")
 
 
 def _role(client, headers, user_id, role):

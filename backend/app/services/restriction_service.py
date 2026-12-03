@@ -7,10 +7,15 @@
 D-51 이용 제한 상태 정의
 - 계정 상태(PENDING·ACTIVE·LOCKED)와 별개. UserRestriction 행으로 판단.
 - 활성 = starts_at ≤ 지금 < ends_at 이고 released_at IS NULL (restriction_repository.find_active).
-- 막는 것: **새 예약 생성만** (Sprint 1 ReservationService.create에서 이미 검사, 403
-  USER_RESTRICTED).
-  로그인·조회·취소·기존 예약 체크인·퇴실은 막지 않는다. 기존 예약은 유지(D-44).
+- 막는 것: 새 예약 생성 (Sprint 1 ReservationService.create에서 이미 검사, 403 USER_RESTRICTED).
+- 제한이 새로 걸리거나 기간이 갱신될 때: 그 학생의 **시작 전 예약(RESERVED, start_at > now)을
+  모두 취소** (D-44 개정) → cancel_upcoming_reservations()
+  · 삭제가 아니라 CANCELLED + cancel_reason = USER_RESTRICTED, penalty_applied = False
+  · 노쇼 카운터는 올리지 않는다 (취소 → 노쇼 → 제한 연쇄 방지)
+  · 이미 시작된 예약(CHECKED_IN, 체크인 대기 중인 RESERVED)은 그대로 → 체크인·퇴실 가능
+- 로그인·조회는 막지 않는다.
 - 자동 해제: 별도 작업 없이 ends_at이 지나면 비활성. 이력은 삭제하지 않는다.
+  해제·만료돼도 취소된 예약은 복구하지 않는다.
 """
 
 from datetime import date, datetime
@@ -18,7 +23,10 @@ from datetime import date, datetime
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
-from app.models import User, UserRestriction
+from app.models import CancelOrigin, User, UserRestriction
+
+# D-51: 이용 제한으로 취소된 예약의 cancel_reason (학생·관리자 취소 사유 목록과 구분)
+RESTRICTION_CANCEL_REASON = "USER_RESTRICTED"
 
 
 class RestrictionService:
@@ -32,6 +40,7 @@ class RestrictionService:
           ends_at=now+days) 추가
         - 이미 활성 제한이 있으면: 종료일 = max(기존 ends_at, now+days) — 관리자가 더 길게
           건 제한은 줄이지 않음
+        - 그다음 self.cancel_upcoming_reservations(user.id, now, CancelOrigin.SYSTEM) (D-51 ②)
         """
         raise NotImplementedError("US-10 자동 제한")
 
@@ -43,6 +52,8 @@ class RestrictionService:
         - 이미 활성 제한이 있으면 종료일을 새 값으로 갱신 (설계서 "제한 설정·기간 갱신")
         - 없으면 UserRestriction(source=ADMIN, starts_at=now, ends_at=…, reason) 추가
         - 대상이 없거나 학생이 아니면 404 USER_NOT_FOUND
+        - 회원 잠금(D-36) 후 같은 트랜잭션에서
+          self.cancel_upcoming_reservations(user_id, now, CancelOrigin.ADMIN, admin.id) (D-51 ②)
         """
         raise NotImplementedError("US-14 수동 제한 설정")
 
@@ -50,6 +61,29 @@ class RestrictionService:
         """US-14 AC2 (FR-A-11·21): 활성 제한 전부에 released_at = now → 즉시 예약 가능.
 
         노쇼 카운터는 건드리지 않는다 (초기화는 NoShowService.reset, D-17).
+        제한 때문에 취소된 예약은 복구하지 않는다 (D-51 ⑥).
         활성 제한이 없어도 오류 없이 그대로 반환.
         """
         raise NotImplementedError("US-14 제한 해제")
+
+    def cancel_upcoming_reservations(
+        self,
+        user_id: int,
+        now: datetime,
+        origin: CancelOrigin,
+        cancelled_by: int | None = None,
+    ) -> int:
+        """D-44·D-51 ②: 제한이 걸린 학생의 시작 전 예약을 모두 취소. 취소한 건수 반환.
+
+        **호출하는 쪽의 트랜잭션 안에서, 회원 행을 이미 잠근 상태로** 부른다 (D-36).
+          1. reservation_repository.find_upcoming_reserved_for_user(db, user_id, now)
+             (status = RESERVED AND start_at > now)
+          2. 건마다 예약 잠금 후 다시 확인(아직 RESERVED인가) →
+             status = CANCELLED, cancel_reason = RESTRICTION_CANCEL_REASON,
+             cancel_origin = origin, cancelled_by = cancelled_by, cancelled_at = now,
+             penalty_applied = False
+        - NoShowEvent를 만들지 않고 no_show_count도 그대로 (노쇼가 아님)
+        - CANCELLED는 겹침 검사 대상이 아니므로 좌석은 즉시 가용
+        US-10(자동 제한)·US-14(수동 제한) 공용 — US-14 담당이 만들고 US-10이 사용.
+        """
+        raise NotImplementedError("D-51 제한 시 예약 취소")

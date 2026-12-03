@@ -6,7 +6,7 @@ import pytest
 
 from app.models import ReservationStatus, Role
 
-pending = pytest.mark.skip(reason="US-16 구현 전 (Could) — 구현 후 이 데코레이터를 지우세요")
+pending = pytest.mark.skip(reason="US-16 (Could) — Sprint 2 제외 (D-53)")
 
 
 @pytest.fixture

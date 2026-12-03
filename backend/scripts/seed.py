@@ -9,6 +9,7 @@
 - 좌석 40석 (A~D열 × 10)
 - 계정 (비밀번호는 아래 표 참고)
     admin       관리자                       Admin!2345  (.env SEED_ADMIN_*)
+    kiosk       체크인 단말기 (ROLE_ADMIN)    Kiosk!2345  (.env SEED_KIOSK_*, D-30 /kiosk 전용)
     202200001   학생 ACTIVE                  Student!234  ← 주 시연 계정
     202200002   학생 ACTIVE                  Student!234  ← 동시 예약·타인 예약 시연
     202200003   학생 PENDING (이메일 미인증)  Student!234  ← US-02 AC3 시연
@@ -79,6 +80,14 @@ def run():
             account_status=AccountStatus.ACTIVE,
             name="관리자",
         )
+        # D-30: 체크인 단말기 전용 계정 — 명세 역할(ROLE_ADMIN)을 쓰되 실제 관리자 계정과 분리
+        ensure_user(
+            s.seed_kiosk_login_id,
+            password_hash=hash_password(s.seed_kiosk_password),
+            role=Role.ROLE_ADMIN,
+            account_status=AccountStatus.ACTIVE,
+            name="체크인 단말기",
+        )
         for no, email, name, status in STUDENTS:
             user = ensure_user(
                 no,
@@ -115,6 +124,7 @@ def run():
             print("  ⚠️ 운영 정책이 기본값(06~23시·30분)과 다릅니다")
             print("     → python -m scripts.seed --reset-policy")
     print(f"  seats: {len(ROWS) * COLS}  admin: {s.seed_admin_login_id} / {s.seed_admin_password}")
+    print(f"  kiosk (체크인 단말기): {s.seed_kiosk_login_id} / {s.seed_kiosk_password}")
     for no, _, name, status in STUDENTS:
         print(f"  {no} ({name}, {status.value}) / {DEMO_PASSWORD}")
 

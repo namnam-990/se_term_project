@@ -41,7 +41,7 @@
 | Method | Path | 권한 | US | 요청 | 응답 |
 |---|---|---|---|---|---|
 | GET | `/api/reservations/{id}/qr` | 학생(본인) | 07 | - | `QrResponse` (`active`=false면 `payload`·`svg` 없음, D-33) |
-| POST | `/api/reservations/{id}/check-in` | **관리자(체크인 단말)** | 08 | `CheckInRequest {token}` | `ReservationResponse` (D-30) |
+| POST | `/api/reservations/{id}/check-in` | **체크인 단말기 (ROLE_ADMIN 전용 계정 `kiosk`)** | 08 | `CheckInRequest {token}` | `ReservationResponse` (D-30) |
 | POST | `/api/reservations/{id}/checkout` | 학생(본인) | 19 | - | `ReservationResponse` (COMPLETED) |
 | POST | `/api/admin/reservations/{id}/cancel` | 관리자 | 11 | `AdminCancelRequest {reason, detail, apply_penalty}` | `ReservationResponse` |
 | GET | `/api/admin/dashboard` | 관리자 | 12 | - | `DashboardResponse` (그리드 3상태 `EMPTY·IN_USE·WAITING`, D-42) |
@@ -50,9 +50,11 @@
 | DELETE | `/api/admin/users/{id}/restriction` | 관리자 | 14 | - | `AdminUserItem` |
 | POST | `/api/admin/users/{id}/no-shows/reset` | 관리자 | 14 | - | `AdminUserItem` |
 | PUT | `/api/admin/policies/current` | 관리자 | 15 | `PolicyUpdateRequest` | `PolicyView` (초기값은 `GET /api/policies/current`) |
-| GET | `/api/admin/statistics?from=&to=` | 관리자 | 16 (Could) | query | `StatisticsResponse` |
-| PUT | `/api/admin/users/{id}/role` | 관리자 | 17 (Could) | `RoleChangeRequest {role}` | `AdminUserItem` |
+| GET | `/api/admin/statistics?from=&to=` | 관리자 | 16 (Could, **이번 스프린트 제외** D-53 — 501) | query | `StatisticsResponse` |
+| PUT | `/api/admin/users/{id}/role` | 관리자 | 17 (Could, **이번 스프린트 제외** D-53 — 501) | `RoleChangeRequest {role}` | `AdminUserItem` |
 | (내부) | 노쇼 스케줄러 10분 주기 | - | 10 | - | `NoShowService.run()` (D-37) |
+
+**이용 제한 (D-51)**: 자동·수동 제한이 걸리면 그 학생의 시작 전 예약은 `CANCELLED` + `cancel_reason = "USER_RESTRICTED"`로 바뀐다 (노쇼 아님). 내 예약 화면에서 이 사유를 "이용 제한으로 취소"로 표시.
 
 **QR 문자열 (D-29)**: `LSRS|r=<예약ID>|seat=<좌석번호>|t=<토큰>` — `app/services/qr_service.py`의 `build_payload`·`parse_payload`가 기준. 바꾸면 US-07·08 담당자가 함께 수정.
 

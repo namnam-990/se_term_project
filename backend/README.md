@@ -10,9 +10,9 @@
 
 ## 1. 현재 스프린트
 
-**Sprint 2 — Quality & Admin (37 SP)**: QR 체크인·퇴실, 노쇼 자동 취소·이용 제한, 관리자 대시보드·학생 관리·정책 전환
+**Sprint 2 — Quality & Admin (Must 33 SP, Could US-16·17 제외)**: QR 체크인·퇴실, 노쇼 자동 취소·이용 제한, 관리자 대시보드·학생 관리·정책 전환
 → 계획·담당·AC 체크리스트·스켈레톤 사용법: [`docs/sprint2-plan.md`](docs/sprint2-plan.md)
-→ 결정 기록 (D-29~D-51, 설계서 대비 기록): [`docs/decisions.md`](docs/decisions.md) 5·6장
+→ 결정 기록 (Sprint 2 결정 3.2~3.5장, 설계서 대비 기록 5장): [`docs/decisions.md`](docs/decisions.md)
 
 **개발 상태**: Sprint 1(US-01~06·09) 구현 완료. Sprint 2는 **스켈레톤 단계** — API·화면·서비스 틀이 등록돼 있고 구현 전에는 `501 NOT_IMPLEMENTED`를 반환합니다. AC 테스트는 `@pending`으로 건너뜁니다.
 
@@ -83,6 +83,7 @@ uvicorn app.main:app --reload
 | 로그인 ID | 상태 | 비밀번호 | 용도 |
 |---|---|---|---|
 | `admin` | 관리자 | `Admin!2345` | 관리자 권한 |
+| `kiosk` | 체크인 단말기 (관리자 권한) | `Kiosk!2345` | `/kiosk` 화면 전용 (D-30). 다른 용도로 쓰지 않기 |
 | `202200001` | 학생 ACTIVE | `Student!234` | 기본 시연 계정 |
 | `202200002` | 학생 ACTIVE | `Student!234` | 같은 좌석 충돌, 타인 예약 접근 |
 | `202200003` | 학생 PENDING | `Student!234` | 이메일 미인증 로그인 차단 |

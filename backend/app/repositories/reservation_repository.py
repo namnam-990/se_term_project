@@ -108,6 +108,11 @@ def list_current_and_upcoming_for_user(
     raise NotImplementedError("US-13 list_current_and_upcoming_for_user")
 
 
+def find_upcoming_reserved_for_user(db: Session, user_id: int, now: datetime) -> list[Reservation]:
+    """D-51: 이용 제한 시 취소할 예약 = 그 학생의 RESERVED 중 start_at > now (시작순)."""
+    raise NotImplementedError("D-51 find_upcoming_reserved_for_user")
+
+
 def list_checked_in_between(db: Session, start: datetime, end: datetime) -> list[Reservation]:
     """US-16 통계 (Could): 조회 구간과 겹치는 체크인 이력 (checked_in_at IS NOT NULL)."""
     raise NotImplementedError("US-16 list_checked_in_between")

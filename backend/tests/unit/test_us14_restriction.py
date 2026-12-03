@@ -5,7 +5,14 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import select
 
-from app.models import CancelOrigin, NoShowEvent, RestrictionSource, Role, UserRestriction
+from app.models import (
+    CancelOrigin,
+    NoShowEvent,
+    ReservationStatus,
+    RestrictionSource,
+    Role,
+    UserRestriction,
+)
 from app.repositories.restriction_repository import find_active
 
 pending = pytest.mark.skip(reason="US-14 구현 전 — 구현 후 이 데코레이터를 지우세요")
@@ -104,3 +111,35 @@ def test_us14_reset_does_not_release_restriction(
     db_session.commit()
     client.post(f"/api/admin/users/{me.id}/no-shows/reset", headers=admin_headers)
     assert find_active(db_session, me.id, clock.now()) is not None
+
+
+@pending
+def test_us14_manual_restriction_cancels_upcoming_reservations(
+    client, db_session, policy, seats, make_user, make_reservation, admin_headers
+):
+    """D-51 ②: 수동 제한도 시작 전 예약 모두 취소 (cancel_origin ADMIN, 노쇼 카운터 그대로)"""
+    me = make_user()
+    r = make_reservation(me, seats[0], "10:00", "12:00", day=21)
+    client.put(
+        f"/api/admin/users/{me.id}/restriction", json={"until": "2026-11-22"}, headers=admin_headers
+    )
+    db_session.refresh(r)
+    db_session.refresh(me)
+    assert r.status == ReservationStatus.CANCELLED and r.cancel_reason == "USER_RESTRICTED"
+    assert r.cancel_origin == CancelOrigin.ADMIN and r.penalty_applied is False
+    assert me.no_show_count == 0
+
+
+@pending
+def test_us14_release_does_not_restore_cancelled_reservations(
+    client, db_session, policy, seats, make_user, make_reservation, admin_headers
+):
+    """D-51 ⑥: 해제해도 제한으로 취소된 예약은 복구하지 않음"""
+    me = make_user()
+    r = make_reservation(me, seats[0], "10:00", "12:00", day=21)
+    client.put(
+        f"/api/admin/users/{me.id}/restriction", json={"until": "2026-11-22"}, headers=admin_headers
+    )
+    client.delete(f"/api/admin/users/{me.id}/restriction", headers=admin_headers)
+    db_session.refresh(r)
+    assert r.status == ReservationStatus.CANCELLED
