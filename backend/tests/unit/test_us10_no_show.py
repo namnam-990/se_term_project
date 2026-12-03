@@ -174,3 +174,30 @@ def test_us10_ac3_restriction_released_after_3_days_count_kept(
     assert find_active(db_session, me.id, ends) is None  # AC4 경계: 정각에 해제
     db_session.refresh(me)
     assert me.no_show_count == 3
+
+
+@pending
+def test_us10_restriction_cancels_upcoming_reservations_without_penalty(
+    clock, db_session, policy, seats, make_user, make_reservation
+):
+    """D-51 ②: 3회째 노쇼로 제한 → 시작 전 예약 모두 취소 (USER_RESTRICTED, 노쇼 카운터 그대로).
+    이미 시작된 사용 중 예약은 그대로."""
+    me = make_user()
+    me.no_show_count = 2
+    db_session.commit()
+    make_reservation(me, seats[0], "10:00", "12:00")  # 노쇼 대상
+    in_use = make_reservation(me, seats[1], "10:00", "11:00", status=ReservationStatus.CHECKED_IN)
+    later = make_reservation(me, seats[2], "15:00", "17:00")  # 오늘 오후
+    future = make_reservation(me, seats[3], "10:00", "12:00", day=22)  # 모레
+    _move_to(clock, _at(10, 20))
+    _run(db_session, clock)
+    for r in (in_use, later, future):
+        db_session.refresh(r)
+    db_session.refresh(me)
+    assert me.no_show_count == 3  # 제한 취소로는 늘지 않음
+    assert in_use.status == ReservationStatus.CHECKED_IN
+    for r in (later, future):
+        assert r.status == ReservationStatus.CANCELLED
+        assert r.cancel_reason == "USER_RESTRICTED"
+        assert r.cancel_origin == CancelOrigin.SYSTEM and r.penalty_applied is False
+    assert _events(db_session, me.id) == 1

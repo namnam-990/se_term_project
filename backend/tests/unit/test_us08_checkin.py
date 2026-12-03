@@ -99,12 +99,13 @@ def test_us08_cancelled_reservation_rejected(
 
 
 @pending
-def test_us08_restricted_student_can_check_in_existing(
+def test_us08_restriction_does_not_block_started_reservation(
     client, clock, db_session, policy, seats, make_user, make_reservation, terminal
 ):
-    """D-51: 이용 제한은 새 예약만 막는다 → 기존 예약 체크인은 허용"""
+    """D-51 ③: 이미 시작된 예약(체크인 대기)은 제한이 걸려도 취소 대상이 아님 → 체크인 허용"""
     me = make_user()
     r = make_reservation(me, seats[0], "10:00", "12:00")
+    clock.advance(hours=1, minutes=5)  # 10:05, 예약 시작 후 제한이 걸림
     db_session.add(
         UserRestriction(
             user_id=me.id,
@@ -114,7 +115,6 @@ def test_us08_restricted_student_can_check_in_existing(
         )
     )
     db_session.commit()
-    clock.advance(hours=1, minutes=5)
     assert _check_in(client, terminal, r.id, qr_token(r.id)).status_code == 200
 
 

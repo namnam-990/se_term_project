@@ -5,6 +5,7 @@
   US-12 실시간 대시보드 (Sprint 2 스켈레톤) — 담당: US-12 담당자
   GET /api/admin/dashboard → 이용 인원·잔여 좌석·가동률 + 축소 그리드 (D-42)
   그리드는 3상태 고정: 빈 좌석 / 사용 중 / 체크인 대기 (학생 화면 4상태와 다름)
+  D-52: 30초 자동 갱신 + 새로고침 버튼 + 마지막 갱신 시각 표시
 -->
 {% include "admin/_nav.html" %}
 <h1>실시간 이용 현황</h1>
@@ -19,6 +20,7 @@
   <li class="seat WAITING">체크인 대기</li>
 </ul>
 <p id="dashboard-message" role="status"></p>
+<p class="muted">마지막 갱신: <span id="dashboard-as-of">-</span> (30초마다 자동 갱신)</p>
 <div id="dashboard-grid" class="seat-grid mini" aria-label="좌석 축소 그리드"></div>
 <button id="dashboard-refresh" class="btn secondary" type="button">새로고침</button>
 {% endblock %}

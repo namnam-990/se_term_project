@@ -59,5 +59,9 @@ def list_students(db: Session, student_no: str | None = None) -> list[User]:
 
 
 def find_students_by_seat(db: Session, seat_number: str, now: datetime) -> list[User]:
-    """US-13 AC2 좌석번호 검색 (D-43): 그 좌석을 지금 점유 중이거나 오늘 남은 예약이 있는 학생."""
+    """US-13 AC2 좌석번호 검색 (D-43 확정).
+
+    지금 점유 중(CHECKED_IN, 또는 시작 ≤ now < 종료인 RESERVED) + 오늘 남은 예약
+    (start_at 날짜 = 오늘, end_at > now, RESERVED)의 학생. 지난·내일 이후 예약 제외.
+    """
     raise NotImplementedError("US-13 find_students_by_seat")

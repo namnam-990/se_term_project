@@ -183,7 +183,7 @@ class ReservationService:
           4. status = COMPLETED, ended_at = now (AC1)
         - 좌석: COMPLETED는 겹침 검사 대상(RESERVED·CHECKED_IN)이 아니므로 즉시 가용 (AC1)
         - 노쇼 카운터는 건드리지 않음 (AC4, 설계서 "본인 퇴실은 노쇼를 부과하지 않는다")
-        - 이용 제한 중이어도 퇴실 가능 (D-51)
+        - 이용 제한 중이어도 퇴실 가능 (D-51: 사용 중 예약은 취소 대상 아님)
         """
         raise NotImplementedError("US-19 퇴실")
 
