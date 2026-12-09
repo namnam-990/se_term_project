@@ -1,0 +1,41 @@
+{
+  "date": "2026-11-21",
+  "revision": "a8b5f79",
+  "database": "isolated MySQL 8.0 via local Docker",
+  "seats": 40,
+  "concurrent_clients": 1,
+  "warmups": 5,
+  "measured_requests": 100,
+  "endpoint": "GET /api/seats",
+  "api_harness": "FastAPI TestClient; includes app routing/auth and real MySQL; excludes real network/browser rendering",
+  "median_ms": 10.17,
+  "p95_ms": 11.13,
+  "max_ms": 11.48,
+  "all_under_500ms": true,
+  "states_checked": [
+    "AVAILABLE",
+    "MINE",
+    "IN_USE",
+    "RESERVED"
+  ],
+  "historical_and_current_policy_checks": [
+    {
+      "open": 9,
+      "close": 22,
+      "slot_minutes": 840,
+      "result": "OPERATION_POLICY_UNAVAILABLE"
+    },
+    {
+      "open": 6,
+      "close": 23,
+      "slot_minutes": 840,
+      "result": "valid_policy"
+    },
+    {
+      "open": 6,
+      "close": 23,
+      "slot_minutes": 1050,
+      "result": "OPERATION_POLICY_UNAVAILABLE"
+    }
+  ]
+}

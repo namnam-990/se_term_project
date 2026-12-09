@@ -1,6 +1,6 @@
 # API 계약 — Sprint 1 · 2
 
-설계서 4장(REST Endpoint Catalog). Sprint 2 항목은 스켈레톤(501)으로 등록돼 있고, 구현하면서 이 표를 기준으로 맞춘다. 명세서와 충돌하면 [`decisions.md`](decisions.md)를 따릅니다. 필드명은 `app/schemas/*.py`가 기준이며, 바꾸면 이 문서도 같은 PR에서 수정합니다.
+설계서 4장(REST Endpoint Catalog). Sprint 2 항목은 아래 계약을 기준으로 구현한다. US-11·13·14·19는 서비스·화면을 연결했으며, 구현 전 기능은 501을 반환한다. 명세서와 충돌하면 [`decisions.md`](decisions.md)를 따릅니다. 필드명은 `app/schemas/*.py`가 기준이며, 바꾸면 이 문서도 같은 PR에서 수정합니다.
 
 ## 공통
 
@@ -99,7 +99,7 @@
 | `NOT_CHECKOUTABLE` | 409 | CHECKED_IN이 아닌 예약 퇴실 | 19 |
 | `REASON_REQUIRED` | 400 | 관리자 강제 취소 사유 없음 | 11 |
 | `USER_NOT_FOUND` | 404 | 관리자 기능 대상 학생 없음 | 13·14·17 |
-| `INVALID_RESTRICTION_DATE` | 400 | 오늘 이전 날짜로 수동 제한 | 14 |
+| `INVALID_RESTRICTION_DATE` | 400 | 오늘 이전 날짜 또는 다음 날 종료 시각을 만들 수 없는 날짜(9999-12-31)로 수동 제한 | 14 |
 | `INVALID_POLICY` | 400 | 정책 값 조합 이상 (저장 전 검사, D-45) | 15 |
 | `INVALID_PERIOD` | 400 | 통계 시작일 > 종료일 | 16 |
 | `CANNOT_CHANGE_OWN_ROLE` | 400 | 본인 관리자 권한 회수 | 17 |

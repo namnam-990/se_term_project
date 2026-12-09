@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-09",
+  "branch": "feat/nam-sprint2",
+  "base_revision": "3b32f53",
+  "scope": [
+    "US-11",
+    "US-13",
+    "US-14",
+    "US-19"
+  ],
+  "execution": "Codex automated implementation and verification; author review not attested",
+  "tests": {
+    "passed": 221,
+    "unit_passed": 212,
+    "mysql_integration_passed": 9,
+    "skipped": 21,
+    "failures": 0,
+    "errors": 0,
+    "skipped_files": {
+      "tests.unit.test_us07_qr": 5,
+      "tests.unit.test_us12_dashboard": 4,
+      "tests.unit.test_us15_policy_update": 6,
+      "tests.unit.test_us16_statistics": 3,
+      "tests.unit.test_us17_role": 3
+    },
+    "new_scope_ac_tests_passed": 26,
+    "new_boundary_tests_passed": 19,
+    "new_mysql_race_tests_passed": 3
+  },
+  "database": "new isolated *_test database, no reset of development/shared DB",
+  "browser": {
+    "passed": true,
+    "steps": [
+      "admin_login_and_list",
+      "empty_search",
+      "seat_search",
+      "reason_required",
+      "forced_cancel_penalty_and_auto_restriction",
+      "reset_keeps_restriction",
+      "release_does_not_restore_reservations",
+      "manual_restriction_preserves_checked_in",
+      "cookie_mutation_without_csrf_rejected",
+      "student_checkout_while_restricted"
+    ],
+    "js_errors": [],
+    "database": "isolated SQLite; real browser, HTTP and cookie/CSRF flow"
+  },
+  "lint": "ruff check and format checked",
+  "limits": [
+    "Windows Python 3.13.14; Python 3.11 not run",
+    "Browser check used isolated SQLite, MySQL concurrency tested separately",
+    "Not a load/performance test or full-team completion sign-off",
+    "Shared reservation-history.js QR changes require review with US-07 owner"
+  ],
+  "raw_junit_sha256": "b124abd230e884696f2f1a93d8f5d1c873a2e325a90ac742650a855132077109"
+}

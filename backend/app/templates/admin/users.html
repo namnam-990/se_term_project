@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}학생 관리{% endblock %}
 {% block content %}
+<link rel="stylesheet" href="{{ url_for('static', path='css/admin-users.css') }}">
 <!--
-  학생 관리 (Sprint 2 스켈레톤)
+  학생 관리 (US-11·13·14)
   - US-13 목록·검색: GET /api/admin/users?student_no=&seat_number=          담당: US-13 담당자
   - US-14 제한 설정/해제·노쇼 초기화: PUT·DELETE …/restriction, POST …/no-shows/reset
   - US-11 강제 취소: 학생 행의 예약(D-38) → POST /api/admin/reservations/{id}/cancel (사유 필수, 패널티 선택)
@@ -16,6 +17,32 @@
   <button class="btn" type="submit">검색</button>
 </form>
 <p id="user-message" role="status"></p>
+<button id="user-retry" class="btn secondary" type="button" hidden>다시 조회</button>
+<form id="user-action-panel" class="filters auth-form" hidden aria-labelledby="user-action-title">
+  <h2 id="user-action-title"></h2>
+  <p id="user-action-summary"></p>
+  <div id="restriction-fields" hidden>
+    <label>제한 마지막 날짜 <input id="restriction-until" type="date" required></label>
+    <label>제한 사유 (선택) <input id="restriction-reason" maxlength="200"></label>
+  </div>
+  <div id="admin-cancel-fields" hidden>
+    <label>취소 사유
+      <select id="admin-cancel-reason" required>
+        <option value="">사유 선택</option>
+        <option value="FACILITY_CHECK">시설 점검</option>
+        <option value="RULE_VIOLATION">규정 위반</option>
+        <option value="SYSTEM_FIX">시스템 오류 정정</option>
+        <option value="OTHER">기타</option>
+      </select>
+    </label>
+    <label>상세 사유 (선택) <input id="admin-cancel-detail" maxlength="200"></label>
+    <label><span><input id="admin-cancel-penalty" type="checkbox"> 노쇼 패널티 부여</span></label>
+    <p class="muted">패널티 선택 시 노쇼가 1회 증가하며 누적 기준에 따라 이용 제한과 시작 전 예약 취소가 적용됩니다.</p>
+  </div>
+  <p id="user-action-notice" class="muted"></p>
+  <button id="user-action-confirm" class="btn" type="submit">확인</button>
+  <button id="user-action-close" class="btn secondary" type="button">닫기</button>
+</form>
 <div class="scroll-region">
   <table id="user-table" class="reservation-table" hidden aria-label="학생 목록">
     <thead><tr><th scope="col">학번</th><th scope="col">이메일</th><th scope="col">계정 상태</th><th scope="col">노쇼</th><th scope="col">이용 제한</th><th scope="col">예약</th><th scope="col">관리</th></tr></thead>

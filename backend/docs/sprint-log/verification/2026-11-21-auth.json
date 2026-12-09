@@ -1,0 +1,38 @@
+{
+  "verified_date": "2026-11-21",
+  "branch": "main",
+  "revision": "a8b5f79",
+  "unit_total": 125,
+  "auth_unit_total": 40,
+  "auth_mysql_total": 2,
+  "auth_unit_files": {
+    "tests.unit.test_us01_signup": 10,
+    "tests.unit.test_us02_auth": 7,
+    "tests.unit.test_us03_lock": 3,
+    "tests.unit.test_auth_boundaries": 20
+  },
+  "unit_failures": 0,
+  "mysql_failures": 0,
+  "notes": [
+    "auth unit cases are included in full unit total",
+    "only auth concurrency integration executed; no whole integration pass claim",
+    "actual SMTP/domain and Python 3.11 pending"
+  ],
+  "python": "3.13.14",
+  "ruff_check": "passed",
+  "ruff_format": "passed",
+  "role_check": "student require_admin -> 403 FORBIDDEN_ROLE",
+  "executor": "Codex",
+  "database": "lsrs_test",
+  "mysql_results": [
+    "duplicate signup: 1 created / 1 duplicate",
+    "six failed logins: 5 LOGIN_FAILED / 1 ACCOUNT_LOCKED; counter=6"
+  ],
+  "completion": {
+    "US-01": "partial: actual school SMTP/domain pending",
+    "US-02": "complete for Sprint 1 scope",
+    "US-03": "complete"
+  },
+  "unit_junit_sha256": "b9dc42609e4078e21ef7d647a9414aa470a6df985631197c9642f94c79fa6651",
+  "mysql_junit_sha256": "6a093117bef9ca40bd95d5768eacee0c3ef40f7c9c944eccf3fe141bf62e20e3"
+}

@@ -1,0 +1,102 @@
+{
+  "date": "2026-11-21",
+  "revision": "a8b5f79",
+  "python": "3.13.14",
+  "total": 129,
+  "unit": 125,
+  "integration": 4,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "test_files": {
+    "tests.integration.test_auth_concurrency": 2,
+    "tests.integration.test_mysql_connection": 1,
+    "tests.integration.test_us05_concurrency": 1,
+    "tests.unit.test_auth_boundaries": 20,
+    "tests.unit.test_booking_rules": 27,
+    "tests.unit.test_csrf": 3,
+    "tests.unit.test_policy_api": 3,
+    "tests.unit.test_smoke": 6,
+    "tests.unit.test_us01_signup": 10,
+    "tests.unit.test_us02_auth": 7,
+    "tests.unit.test_us03_lock": 3,
+    "tests.unit.test_us04_bookable": 3,
+    "tests.unit.test_us04_seats": 6,
+    "tests.unit.test_us04_us06": 9,
+    "tests.unit.test_us05_reserve": 16,
+    "tests.unit.test_us06_history": 3,
+    "tests.unit.test_us09_cancel": 9
+  },
+  "benchmark": {
+    "date": "2026-11-21",
+    "revision": "a8b5f79",
+    "database": "isolated MySQL 8.0 via local Docker",
+    "seats": 40,
+    "concurrent_clients": 1,
+    "warmups": 5,
+    "measured_requests": 100,
+    "endpoint": "GET /api/seats",
+    "api_harness": "FastAPI TestClient; includes app routing/auth and real MySQL; excludes real network/browser rendering",
+    "median_ms": 10.17,
+    "p95_ms": 11.13,
+    "max_ms": 11.48,
+    "all_under_500ms": true,
+    "states_checked": [
+      "AVAILABLE",
+      "MINE",
+      "IN_USE",
+      "RESERVED"
+    ],
+    "historical_and_current_policy_checks": [
+      {
+        "open": 9,
+        "close": 22,
+        "slot_minutes": 840,
+        "result": "OPERATION_POLICY_UNAVAILABLE"
+      },
+      {
+        "open": 6,
+        "close": 23,
+        "slot_minutes": 840,
+        "result": "valid_policy"
+      },
+      {
+        "open": 6,
+        "close": 23,
+        "slot_minutes": 1050,
+        "result": "OPERATION_POLICY_UNAVAILABLE"
+      }
+    ]
+  },
+  "source_docs": [
+    {
+      "path": "C:\\Users\\Smartship\\Downloads\\스프린트로그_Sprint1_5조.docx",
+      "sha256": "1b4d711ce114430c1e980b96e655957cb19d90a071d940fe4f9dc2a868cc33f7"
+    },
+    {
+      "path": "C:\\Users\\Smartship\\Downloads\\LSRS_Sprint_1_Log.docx",
+      "sha256": "15e3d345bbb0c7c77b468d9519c7eabce0adac20daa8efbfa3a9479f63681e61"
+    }
+  ],
+  "full_junit_sha256": "8c03789838005867bd6e5dacfbccd774fd0cdda2a7034e872de4a4d0b6cab97a",
+  "scope_limits": [
+    "Real school SMTP/domain not verified",
+    "Python 3.11 not verified",
+    "API timings exclude real network and browser paint",
+    "Waiting-lock time boundaries are not covered by existing tests"
+  ],
+  "completion": {
+    "US-01": "partial: actual school mail environment pending",
+    "US-02": "complete in validated AC scope",
+    "US-03": "complete in validated AC scope",
+    "US-04": "complete in validated AC scope; local MySQL API benchmark only",
+    "US-05": "complete in validated AC scope; concurrent service conflicts plus separate HTTP unit tests",
+    "US-06": "complete in validated AC scope",
+    "US-09": "complete in validated AC scope"
+  },
+  "story_points": {
+    "planned": 30,
+    "complete": 25,
+    "partial": 5
+  }
+}

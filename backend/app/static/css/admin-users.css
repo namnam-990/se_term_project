@@ -1,0 +1,12 @@
+/* 학생 관리 표에만 적용한다. 작은 화면은 기존 scroll-region으로 가로 스크롤한다. */
+#user-table { table-layout: fixed; min-width: 900px; }
+#user-table th, #user-table td { white-space: normal; overflow-wrap: anywhere; }
+#user-table th:nth-child(1) { width: 12%; }
+#user-table th:nth-child(2) { width: 18%; }
+#user-table th:nth-child(3) { width: 9%; }
+#user-table th:nth-child(4) { width: 6%; }
+#user-table th:nth-child(5) { width: 15%; }
+#user-table th:nth-child(6) { width: 25%; }
+#user-table th:nth-child(7) { width: 15%; }
+#user-table button { white-space: nowrap; }
+#user-action-panel input[type="checkbox"] { width: auto; min-height: auto; }

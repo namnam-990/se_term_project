@@ -3,12 +3,12 @@
 Repository는 '어떻게 꺼내고 저장하는가'만 담당한다. 업무 판단(if …)은 Service에서.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
-from app.models import User
+from app.models import Reservation, ReservationStatus, Role, Seat, User
 
 
 def find_by_login_id(db: Session, login_id: str) -> User | None:
@@ -55,7 +55,10 @@ def add(db: Session, user: User) -> User:
 
 def list_students(db: Session, student_no: str | None = None) -> list[User]:
     """US-13 AC1·2: 학생 목록 (학번 검색 시 일치하는 학생만). 학번순."""
-    raise NotImplementedError("US-13 list_students")
+    query = select(User).where(User.role == Role.ROLE_STUDENT)
+    if student_no is not None:
+        query = query.where(User.student_no == student_no)
+    return list(db.scalars(query.order_by(User.student_no, User.id)))
 
 
 def find_students_by_seat(db: Session, seat_number: str, now: datetime) -> list[User]:
@@ -64,4 +67,30 @@ def find_students_by_seat(db: Session, seat_number: str, now: datetime) -> list[
     지금 점유 중(CHECKED_IN, 또는 시작 ≤ now < 종료인 RESERVED) + 오늘 남은 예약
     (start_at 날짜 = 오늘, end_at > now, RESERVED)의 학생. 지난·내일 이후 예약 제외.
     """
-    raise NotImplementedError("US-13 find_students_by_seat")
+    today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    matches = (
+        select(Reservation.user_id)
+        .join(Seat, Seat.id == Reservation.seat_id)
+        .where(
+            Seat.seat_number == seat_number,
+            Reservation.end_at > now,
+            or_(
+                and_(
+                    Reservation.status == ReservationStatus.CHECKED_IN,
+                    Reservation.start_at <= now,
+                ),
+                and_(
+                    Reservation.status == ReservationStatus.RESERVED,
+                    Reservation.start_at >= today,
+                    Reservation.start_at < today + timedelta(days=1),
+                ),
+            ),
+        )
+    )
+    return list(
+        db.scalars(
+            select(User)
+            .where(User.role == Role.ROLE_STUDENT, User.id.in_(matches))
+            .order_by(User.student_no, User.id)
+        )
+    )

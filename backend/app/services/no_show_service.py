@@ -27,7 +27,8 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
 from app.core.database import transaction
-from app.models import CancelOrigin, NoShowEvent, Reservation, ReservationStatus, User
+from app.core.exceptions import NotFoundError
+from app.models import CancelOrigin, NoShowEvent, Reservation, ReservationStatus, Role, User
 from app.repositories import no_show_event_repository, reservation_repository, user_repository
 from app.services.policy_service import PolicyService
 from app.services.restriction_service import RestrictionService
@@ -144,4 +145,10 @@ class NoShowService:
         진행 중인 이용 제한은 풀지 않는다 (해제는 RestrictionService.release, D-51).
         카운터가 이미 0이어도 오류 없이 그대로 반환.
         """
-        raise NotImplementedError("US-14 노쇼 초기화 reset()")
+        with transaction(self.db):
+            user = user_repository.lock_by_id(self.db, user_id)
+            if user is None or user.role != Role.ROLE_STUDENT:
+                raise NotFoundError("학생을 찾을 수 없습니다.", code="USER_NOT_FOUND")
+            user.no_show_count = 0
+            no_show_event_repository.mark_reset(self.db, user_id, self.clock.now())
+        return user
