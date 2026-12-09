@@ -6,7 +6,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models import NoShowEvent
@@ -33,4 +33,9 @@ def add(db: Session, event: NoShowEvent) -> NoShowEvent:
 def mark_reset(db: Session, user_id: int, now: datetime) -> int:
     """US-14 AC3: 그 학생의 아직 초기화 안 된 노쇼(reset_at IS NULL)에 reset_at = now. 바뀐
     행 수 반환."""
-    raise NotImplementedError("US-14 no_show_event_repository.mark_reset")
+    result = db.execute(
+        update(NoShowEvent)
+        .where(NoShowEvent.user_id == user_id, NoShowEvent.reset_at.is_(None))
+        .values(reset_at=now)
+    )
+    return result.rowcount

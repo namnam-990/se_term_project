@@ -15,8 +15,6 @@ from app.models import (
 )
 from app.repositories.restriction_repository import find_active
 
-pending = pytest.mark.skip(reason="US-14 구현 전 — 구현 후 이 데코레이터를 지우세요")
-
 RESERVE = {"seat_id": None, "start_at": "2026-11-21T10:00:00", "end_at": "2026-11-21T12:00:00"}
 
 
@@ -29,7 +27,6 @@ def _reserve(client, headers, seat_id):
     return client.post("/api/reservations", json={**RESERVE, "seat_id": seat_id}, headers=headers)
 
 
-@pending
 def test_us14_ac1_manual_restriction_blocks_until_date(
     client, policy, seats, make_user, auth_headers, admin_headers
 ):
@@ -44,7 +41,6 @@ def test_us14_ac1_manual_restriction_blocks_until_date(
     assert blocked.status_code == 403 and blocked.json()["code"] == "USER_RESTRICTED"
 
 
-@pending
 def test_us14_past_date_rejected(client, policy, make_user, admin_headers):
     me = make_user()
     res = client.put(
@@ -53,7 +49,6 @@ def test_us14_past_date_rejected(client, policy, make_user, admin_headers):
     assert res.status_code == 400 and res.json()["code"] == "INVALID_RESTRICTION_DATE"
 
 
-@pending
 def test_us14_ac2_release_allows_reservation(
     client, clock, db_session, policy, seats, make_user, auth_headers, admin_headers
 ):
@@ -74,7 +69,6 @@ def test_us14_ac2_release_allows_reservation(
     assert db_session.scalar(select(UserRestriction.released_at)) is not None
 
 
-@pending
 def test_us14_ac3_reset_no_show_count_keeps_history(
     client, clock, db_session, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -93,7 +87,6 @@ def test_us14_ac3_reset_no_show_count_keeps_history(
     assert db_session.scalar(select(NoShowEvent.reset_at)) is not None
 
 
-@pending
 def test_us14_reset_does_not_release_restriction(
     client, clock, db_session, policy, make_user, admin_headers
 ):
@@ -113,7 +106,6 @@ def test_us14_reset_does_not_release_restriction(
     assert find_active(db_session, me.id, clock.now()) is not None
 
 
-@pending
 def test_us14_manual_restriction_cancels_upcoming_reservations(
     client, db_session, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -130,7 +122,6 @@ def test_us14_manual_restriction_cancels_upcoming_reservations(
     assert me.no_show_count == 0
 
 
-@pending
 def test_us14_release_does_not_restore_cancelled_reservations(
     client, db_session, policy, seats, make_user, make_reservation, admin_headers
 ):

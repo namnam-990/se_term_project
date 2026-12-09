@@ -12,14 +12,19 @@ from datetime import date
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
-from app.models import Reservation, Role, User
+from app.core.database import transaction
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
+from app.models import CancelOrigin, Reservation, ReservationStatus, Role, User
+from app.repositories import reservation_repository, restriction_repository, user_repository
 from app.schemas.admin import (
     AdminCancelRequest,
+    AdminReservationItem,
     AdminUserItem,
     AdminUserListResponse,
     DashboardResponse,
     StatisticsResponse,
 )
+from app.services.no_show_service import NoShowService
 
 
 class AdminReservationService:
@@ -44,7 +49,33 @@ class AdminReservationService:
              아니면 penalty_applied = False — AC1
         좌석은 CANCELLED가 되는 순간 겹침 검사에서 빠져 즉시 가용.
         """
-        raise NotImplementedError("US-11 강제 취소")
+        if req.reason is None:
+            raise BadRequestError("취소 사유를 선택해 주세요.", code="REASON_REQUIRED")
+        with transaction(self.db):
+            snapshot = self.db.get(Reservation, reservation_id)
+            if snapshot is None:
+                raise NotFoundError("예약을 찾을 수 없습니다.", code="RESERVATION_NOT_FOUND")
+            user_repository.lock_by_id(self.db, snapshot.user_id)
+            reservation = reservation_repository.lock_by_id(self.db, reservation_id)
+            if reservation is None:
+                raise NotFoundError("예약을 찾을 수 없습니다.", code="RESERVATION_NOT_FOUND")
+            if reservation.status not in (ReservationStatus.RESERVED, ReservationStatus.CHECKED_IN):
+                raise ConflictError("이미 종료되거나 취소된 예약입니다.", code="NOT_CANCELLABLE")
+            now = self.clock.now()  # D-36: 잠금 대기 후의 시각을 사용한다.
+            if reservation.status == ReservationStatus.CHECKED_IN:
+                reservation.ended_at = now
+            reservation.status = ReservationStatus.CANCELLED
+            reservation.cancel_origin = CancelOrigin.ADMIN
+            reservation.cancel_reason = req.reason.value
+            reservation.cancel_detail = req.detail
+            reservation.cancelled_by = admin.id
+            reservation.cancelled_at = now
+            reservation.penalty_applied = False
+            if req.apply_penalty:
+                NoShowService(self.db, self.clock).apply_penalty(
+                    reservation.user_id, reservation.id, CancelOrigin.ADMIN
+                )
+        return reservation
 
 
 class AdminDashboardService:
@@ -82,11 +113,47 @@ class AdminUserService:
           + reservations(현재·예정 예약, D-38 강제 취소 대상 찾기용)
         - 결과 없으면 items=[] + message="검색 결과가 없습니다." (AC3, 오류 아님)
         """
-        raise NotImplementedError("US-13 학생 검색")
+        student_no = student_no.strip() if student_no else None
+        seat_number = seat_number.strip() if seat_number else None
+        if seat_number:
+            users = user_repository.find_students_by_seat(self.db, seat_number, self.clock.now())
+            if student_no:
+                users = [user for user in users if user.student_no == student_no]
+        else:
+            users = user_repository.list_students(self.db, student_no or None)
+        return AdminUserListResponse(
+            items=[self.to_item(user) for user in users],
+            message=None if users else "검색 결과가 없습니다.",
+        )
 
     def to_item(self, user: User) -> AdminUserItem:
         """User → AdminUserItem (restricted_until·reservations 채우기). US-13·14·17 응답 공용."""
-        raise NotImplementedError("US-13 AdminUserItem 변환")
+        now = self.clock.now()
+        restriction = restriction_repository.find_active(self.db, user.id, now)
+        reservations = reservation_repository.list_current_and_upcoming_for_user(
+            self.db, user.id, now
+        )
+        return AdminUserItem(
+            id=user.id,
+            login_id=user.login_id,
+            student_no=user.student_no,
+            email=user.email,
+            name=user.name,
+            role=user.role,
+            account_status=user.account_status,
+            no_show_count=user.no_show_count,
+            restricted_until=restriction.ends_at if restriction else None,
+            reservations=[
+                AdminReservationItem(
+                    id=item.id,
+                    seat_number=item.seat.seat_number,
+                    start_at=item.start_at,
+                    end_at=item.end_at,
+                    status=item.status,
+                )
+                for item in reservations
+            ],
+        )
 
     def change_role(self, admin: User, user_id: int, role: Role) -> AdminUserItem:
         """US-17 AC1~3 (Could).

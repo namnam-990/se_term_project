@@ -4,8 +4,6 @@ import pytest
 
 from app.models import ReservationStatus
 
-pending = pytest.mark.skip(reason="US-19 구현 전 — 구현 후 이 데코레이터를 지우세요")
-
 GRID = {"start_at": "2026-11-20T10:00:00", "end_at": "2026-11-20T12:00:00"}
 
 
@@ -13,7 +11,6 @@ def _checkout(client, headers, rid):
     return client.post(f"/api/reservations/{rid}/checkout", headers=headers)
 
 
-@pending
 def test_us19_ac1_checkout_completes_and_frees_seat(
     client, clock, policy, seats, make_user, auth_headers, make_reservation
 ):
@@ -28,7 +25,6 @@ def test_us19_ac1_checkout_completes_and_frees_seat(
     assert grid.json()["seats"][0]["status"] == "AVAILABLE"
 
 
-@pending
 @pytest.mark.parametrize(
     "status",
     [
@@ -48,7 +44,6 @@ def test_us19_ac2_not_checked_in_rejected(
     assert res.status_code == 409 and res.json()["code"] == "NOT_CHECKOUTABLE"
 
 
-@pending
 def test_us19_ac3_other_students_reservation_forbidden(
     client, policy, seats, make_user, auth_headers, make_reservation
 ):
@@ -58,7 +53,6 @@ def test_us19_ac3_other_students_reservation_forbidden(
     assert res.status_code == 403 and res.json()["code"] == "NOT_OWNER"
 
 
-@pending
 def test_us19_ac4_no_penalty(
     client, db_session, policy, seats, make_user, auth_headers, make_reservation
 ):

@@ -4,8 +4,6 @@ import pytest
 
 from app.models import Role
 
-pending = pytest.mark.skip(reason="US-13 구현 전 — 구현 후 이 데코레이터를 지우세요")
-
 
 @pytest.fixture
 def admin_headers(make_user, auth_headers):
@@ -16,7 +14,6 @@ def _users(client, headers, **params):
     return client.get("/api/admin/users", params=params, headers=headers)
 
 
-@pending
 def test_us13_ac1_list_all_students(client, policy, make_user, admin_headers):
     """Given 관리자 When 전체 목록 Then 학번·이메일·계정 상태·노쇼 횟수·제한 여부 (관리자
     계정 제외)"""
@@ -29,7 +26,6 @@ def test_us13_ac1_list_all_students(client, policy, make_user, admin_headers):
         assert key in first
 
 
-@pending
 def test_us13_ac2_search_by_student_no(client, policy, make_user, admin_headers):
     make_user("202200001")
     make_user("202200002")
@@ -37,7 +33,6 @@ def test_us13_ac2_search_by_student_no(client, policy, make_user, admin_headers)
     assert [i["student_no"] for i in items] == ["202200002"]
 
 
-@pending
 def test_us13_ac2_search_by_seat_number(
     client, clock, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -51,7 +46,6 @@ def test_us13_ac2_search_by_seat_number(
     assert items[0]["reservations"][0]["id"] == r.id
 
 
-@pending
 def test_us13_ac3_no_result_message(client, policy, make_user, admin_headers):
     """Given 없는 학번 When 검색 Then 오류 없이 '결과 없음' 안내"""
     make_user("202200001")

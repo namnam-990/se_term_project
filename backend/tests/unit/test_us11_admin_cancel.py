@@ -6,8 +6,6 @@ from sqlalchemy import select
 from app.models import CancelOrigin, NoShowEvent, ReservationStatus, Role
 from app.repositories.restriction_repository import find_active
 
-pending = pytest.mark.skip(reason="US-11 구현 전 — 구현 후 이 데코레이터를 지우세요")
-
 GRID = {"start_at": "2026-11-20T10:00:00", "end_at": "2026-11-20T12:00:00"}
 
 
@@ -20,7 +18,6 @@ def _cancel(client, headers, rid, **body):
     return client.post(f"/api/admin/reservations/{rid}/cancel", json=body, headers=headers)
 
 
-@pending
 def test_us11_ac1_cancel_without_penalty(
     client, db_session, policy, seats, make_user, auth_headers, make_reservation, admin_headers
 ):
@@ -37,7 +34,6 @@ def test_us11_ac1_cancel_without_penalty(
     assert grid.json()["seats"][0]["status"] == "AVAILABLE"
 
 
-@pending
 def test_us11_ac2_cancel_with_penalty(
     client, db_session, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -51,7 +47,6 @@ def test_us11_ac2_cancel_with_penalty(
     assert event.source == CancelOrigin.ADMIN
 
 
-@pending
 def test_us11_ac3_reason_required(
     client, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -61,7 +56,6 @@ def test_us11_ac3_reason_required(
     assert res.status_code == 400 and res.json()["code"] == "REASON_REQUIRED"
 
 
-@pending
 def test_us11_reason_and_penalty_are_independent(
     client, db_session, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -73,7 +67,6 @@ def test_us11_reason_and_penalty_are_independent(
     assert me.no_show_count == 1
 
 
-@pending
 def test_us11_checked_in_reservation_ends(
     client, db_session, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -85,7 +78,6 @@ def test_us11_checked_in_reservation_ends(
     assert res.status_code == 200 and res.json()["ended_at"]
 
 
-@pending
 def test_us11_penalty_can_trigger_restriction(
     client, clock, db_session, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -98,7 +90,6 @@ def test_us11_penalty_can_trigger_restriction(
     assert find_active(db_session, me.id, clock.now()) is not None
 
 
-@pending
 def test_us11_cancelled_reservation_not_cancellable(
     client, policy, seats, make_user, make_reservation, admin_headers
 ):

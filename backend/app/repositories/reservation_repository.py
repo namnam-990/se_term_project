@@ -115,7 +115,18 @@ def list_current_and_upcoming_for_user(
 ) -> list[Reservation]:
     """US-13·D-38: 관리자 학생 목록에 함께 보여줄 예약 (종료 > now 인 RESERVED·CHECKED_IN,
     시작순)."""
-    raise NotImplementedError("US-13 list_current_and_upcoming_for_user")
+    return list(
+        db.scalars(
+            select(Reservation)
+            .options(joinedload(Reservation.seat))
+            .where(
+                Reservation.user_id == user_id,
+                Reservation.end_at > now,
+                Reservation.status.in_(OCCUPYING_STATUSES),
+            )
+            .order_by(Reservation.start_at, Reservation.id)
+        )
+    )
 
 
 def find_upcoming_reserved_for_user(db: Session, user_id: int, now: datetime) -> list[Reservation]:

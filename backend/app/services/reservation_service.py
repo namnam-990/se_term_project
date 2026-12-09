@@ -185,7 +185,17 @@ class ReservationService:
         - 노쇼 카운터는 건드리지 않음 (AC4, 설계서 "본인 퇴실은 노쇼를 부과하지 않는다")
         - 이용 제한 중이어도 퇴실 가능 (D-51: 사용 중 예약은 취소 대상 아님)
         """
-        raise NotImplementedError("US-19 퇴실")
+        with transaction(self.db):
+            reservation = reservation_repository.lock_by_id(self.db, reservation_id)
+            if reservation is None:
+                raise NotFoundError("예약을 찾을 수 없습니다.", code="RESERVATION_NOT_FOUND")
+            if reservation.user_id != user.id:
+                raise ForbiddenError("본인의 예약만 퇴실할 수 있습니다.", code="NOT_OWNER")
+            if reservation.status != ReservationStatus.CHECKED_IN:
+                raise ConflictError("체크인한 예약만 퇴실할 수 있습니다.", code="NOT_CHECKOUTABLE")
+            reservation.status = ReservationStatus.COMPLETED
+            reservation.ended_at = self.clock.now()
+        return reservation
 
     def _now(self) -> datetime:
         return self.clock.now()

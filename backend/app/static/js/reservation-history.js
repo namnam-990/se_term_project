@@ -47,6 +47,14 @@ async function refreshReservations() {
         button.addEventListener("click", () => openCancelPanel(item));
         actionCell.append(button);
       }
+      if (item.status === "CHECKED_IN") {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn secondary small";
+        button.textContent = "퇴실";
+        button.addEventListener("click", () => checkoutReservation(item, button));
+        actionCell.append(button);
+      }
     }
     reservationMessage.textContent = items.length ? `예약 ${items.length}건` : message;
     reservationTable.hidden = items.length === 0;
@@ -63,6 +71,20 @@ async function refreshReservations() {
 }
 
 // ───────────── US-09 직접 취소 ─────────────
+async function checkoutReservation(item, button) {
+  if (!window.confirm(`${item.seat_number} 좌석에서 퇴실할까요? 퇴실하면 좌석이 반환됩니다.`)) return;
+  button.disabled = true;
+  try {
+    await api(`/api/reservations/${item.id}/checkout`, { method: "POST" });
+    toast("퇴실했습니다. 좌석이 반환되었으며 노쇼 패널티는 없습니다.", true);
+    await refreshReservations();
+  } catch (error) {
+    toast(error.message || "퇴실하지 못했습니다.");
+    button.disabled = false;
+    if ([403, 404, 409].includes(error.status)) await refreshReservations();
+  }
+}
+
 function openCancelPanel(item) {
   cancelTarget = item;
   cancelSummary.textContent =

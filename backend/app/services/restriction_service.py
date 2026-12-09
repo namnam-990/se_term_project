@@ -24,14 +24,17 @@ from datetime import date, datetime, timedelta
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
+from app.core.database import transaction
+from app.core.exceptions import BadRequestError, NotFoundError
 from app.models import (
     CancelOrigin,
     ReservationStatus,
     RestrictionSource,
+    Role,
     User,
     UserRestriction,
 )
-from app.repositories import reservation_repository, restriction_repository
+from app.repositories import reservation_repository, restriction_repository, user_repository
 
 # D-51: 이용 제한으로 취소된 예약의 cancel_reason (학생·관리자 취소 사유 목록과 구분)
 RESTRICTION_CANCEL_REASON = "USER_RESTRICTED"
@@ -83,7 +86,30 @@ class RestrictionService:
         - 회원 잠금(D-36) 후 같은 트랜잭션에서
           self.cancel_upcoming_reservations(user_id, now, CancelOrigin.ADMIN, admin.id) (D-51 ②)
         """
-        raise NotImplementedError("US-14 수동 제한 설정")
+        with transaction(self.db):
+            user = user_repository.lock_by_id(self.db, user_id)
+            if user is None or user.role != Role.ROLE_STUDENT:
+                raise NotFoundError("학생을 찾을 수 없습니다.", code="USER_NOT_FOUND")
+            now = self.clock.now()
+            if until < now.date() or until == date.max:
+                raise BadRequestError(
+                    "유효한 오늘 이후의 제한 일자를 선택해 주세요.", code="INVALID_RESTRICTION_DATE"
+                )
+            # D-51: 과거 제한 이력을 덮어쓰지 않고 새 관리자 설정으로 교체한다.
+            for active in restriction_repository.list_active(self.db, user_id, now):
+                active.released_at = now
+            restriction_repository.add(
+                self.db,
+                UserRestriction(
+                    user_id=user_id,
+                    source=RestrictionSource.ADMIN,
+                    starts_at=now,
+                    ends_at=datetime.combine(until + timedelta(days=1), datetime.min.time()),
+                    reason=reason,
+                ),
+            )
+            self.cancel_upcoming_reservations(user_id, now, CancelOrigin.ADMIN, admin.id)
+        return user
 
     def release(self, admin: User, user_id: int) -> User:
         """US-14 AC2 (FR-A-11·21): 활성 제한 전부에 released_at = now → 즉시 예약 가능.
@@ -92,7 +118,14 @@ class RestrictionService:
         제한 때문에 취소된 예약은 복구하지 않는다 (D-51 ⑥).
         활성 제한이 없어도 오류 없이 그대로 반환.
         """
-        raise NotImplementedError("US-14 제한 해제")
+        with transaction(self.db):
+            user = user_repository.lock_by_id(self.db, user_id)
+            if user is None or user.role != Role.ROLE_STUDENT:
+                raise NotFoundError("학생을 찾을 수 없습니다.", code="USER_NOT_FOUND")
+            now = self.clock.now()
+            for active in restriction_repository.list_active(self.db, user_id, now):
+                active.released_at = now
+        return user
 
     def cancel_upcoming_reservations(
         self,
