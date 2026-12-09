@@ -7,7 +7,6 @@
 
 from datetime import datetime, timedelta
 
-import pytest
 from sqlalchemy import func, select
 
 from app.models import (
@@ -19,8 +18,6 @@ from app.models import (
 )
 from app.repositories.restriction_repository import find_active
 from app.services.no_show_service import NoShowService
-
-pending = pytest.mark.skip(reason="US-10 구현 전 — 구현 후 이 데코레이터를 지우세요")
 
 GRID = {"start_at": "2026-11-20T10:00:00", "end_at": "2026-11-20T12:00:00"}
 
@@ -43,7 +40,6 @@ def _events(db_session, user_id) -> int:
     )
 
 
-@pending
 def test_us10_ac1_auto_cancel_after_15_minutes(
     client, clock, db_session, policy, seats, make_user, auth_headers, make_reservation
 ):
@@ -65,7 +61,6 @@ def test_us10_ac1_auto_cancel_after_15_minutes(
     assert grid["seats"][0]["status"] == "AVAILABLE"  # FR-X-13 즉시 가용
 
 
-@pending
 def test_us10_run_twice_counts_once(clock, db_session, policy, seats, make_user, make_reservation):
     """설계서: 재실행해도 이중 집계 없음 (NoShowEvent.reservation_id UNIQUE + 재확인)"""
     me = make_user()
@@ -77,7 +72,6 @@ def test_us10_run_twice_counts_once(clock, db_session, policy, seats, make_user,
     assert me.no_show_count == 1
 
 
-@pending
 def test_us10_checked_in_or_cancelled_not_processed(
     clock, db_session, policy, seats, make_user, make_reservation
 ):
@@ -91,7 +85,6 @@ def test_us10_checked_in_or_cancelled_not_processed(
     assert (a.status, b.status) == (ReservationStatus.CHECKED_IN, ReservationStatus.CANCELLED)
 
 
-@pending
 def test_us10_ac2_third_no_show_restricts_3_days(
     clock, db_session, policy, seats, make_user, make_reservation
 ):
@@ -107,7 +100,6 @@ def test_us10_ac2_third_no_show_restricts_3_days(
     assert active.ends_at == _at(10, 20) + timedelta(days=3)
 
 
-@pending
 def test_us10_second_no_show_does_not_restrict(
     clock, db_session, policy, seats, make_user, make_reservation
 ):
@@ -120,7 +112,6 @@ def test_us10_second_no_show_does_not_restrict(
     assert find_active(db_session, me.id, clock.now()) is None
 
 
-@pending
 def test_us10_every_no_show_after_third_restricts_again(
     clock, db_session, policy, seats, make_user, make_reservation
 ):
@@ -136,7 +127,6 @@ def test_us10_every_no_show_after_third_restricts_again(
     assert find_active(db_session, me.id, clock.now()).ends_at == _at(10, 20, day=24)
 
 
-@pending
 def test_us10_longer_existing_restriction_is_not_shortened(
     clock, db_session, policy, seats, make_user, make_reservation
 ):
@@ -158,7 +148,6 @@ def test_us10_longer_existing_restriction_is_not_shortened(
     assert find_active(db_session, me.id, clock.now()).ends_at == datetime(2026, 11, 27, 9, 0)
 
 
-@pending
 def test_us10_ac3_restriction_released_after_3_days_count_kept(
     clock, db_session, policy, seats, make_user, make_reservation
 ):
@@ -176,7 +165,6 @@ def test_us10_ac3_restriction_released_after_3_days_count_kept(
     assert me.no_show_count == 3
 
 
-@pending
 def test_us10_restriction_cancels_upcoming_reservations_without_penalty(
     clock, db_session, policy, seats, make_user, make_reservation
 ):

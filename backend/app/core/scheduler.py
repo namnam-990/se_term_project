@@ -10,7 +10,8 @@
   NoShowEvent.reservation_id UNIQUE로 막는다 (설계서 Core Flow 3).
 - 주기(scheduler_minutes)는 서버 시작 시 정책 값을 읽는다. 바꾸면 재시작 후 반영 (D-45).
 
-설정 `SCHEDULER_ENABLED=false`(기본)이면 시작하지 않는다. US-10 구현 후 기본값을 True로 바꾼다.
+설정 `SCHEDULER_ENABLED=true`(기본)이면 서버 시작 시 함께 시작한다. false면 시작하지 않는다
+(테스트는 항상 false).
 """
 
 import logging

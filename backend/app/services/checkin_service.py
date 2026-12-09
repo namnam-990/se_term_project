@@ -17,10 +17,18 @@
   제한 중이어도 체크인 허용. 이 서비스는 제한 여부를 검사하지 않는다.
 """
 
+import hmac
+from datetime import timedelta
+
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
-from app.models import Reservation
+from app.core.database import transaction
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
+from app.models import Reservation, ReservationStatus
+from app.repositories import reservation_repository
+from app.services.policy_service import PolicyService
+from app.services.qr_service import qr_token
 
 
 class CheckInService:
@@ -42,4 +50,37 @@ class CheckInService:
           5. status = CHECKED_IN, checked_in_at = now
         반환한 예약은 ReservationResponse로 변환된다.
         """
-        raise NotImplementedError("US-08 체크인")
+        now = self.clock.now()
+        with transaction(self.db):
+            # 1. 예약 행만 잠금 (D-36) — 노쇼 자동 취소와 동시에 와도 하나만 확정
+            reservation = reservation_repository.lock_by_id(self.db, reservation_id)
+            if reservation is None:
+                raise NotFoundError("예약을 찾을 수 없습니다.", code="RESERVATION_NOT_FOUND")
+
+            # 2. 본인에게 발급된 QR인가 (D-29·D-30). 비교 시간이 같은 compare_digest 사용
+            if not hmac.compare_digest(token, qr_token(reservation.id)):
+                raise BadRequestError("유효하지 않은 QR 코드입니다.", code="INVALID_QR")
+
+            # 3. 상태 (AC2) — 잠금 '후' 다시 본 상태라 자동 취소가 먼저 끝났으면 여기서 거부
+            if reservation.status == ReservationStatus.CHECKED_IN:
+                raise ConflictError("이미 체크인된 예약입니다.", code="ALREADY_CHECKED_IN")
+            if reservation.status != ReservationStatus.RESERVED:
+                raise ConflictError(
+                    "취소되었거나 이용이 끝난 예약이라 체크인할 수 없습니다.",
+                    code="RESERVATION_NOT_ACTIVE",
+                )
+
+            # 4. 시간 (AC3, D-32): 시작 ≤ now < 시작 + check_in_minutes
+            minutes = PolicyService(self.db).current().check_in_minutes
+            deadline = reservation.start_at + timedelta(minutes=minutes)
+            if not (reservation.start_at <= now < deadline):
+                raise ConflictError(
+                    f"체크인은 예약 시작부터 {minutes}분 이내에만 가능합니다. "
+                    f"(체크인 가능 시간: {reservation.start_at:%H:%M} ~ {deadline:%H:%M} 전)",
+                    code="CHECKIN_WINDOW",
+                )
+
+            # 5. 확정 (AC1)
+            reservation.status = ReservationStatus.CHECKED_IN
+            reservation.checked_in_at = now
+        return reservation

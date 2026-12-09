@@ -11,8 +11,6 @@ import pytest
 from app.models import ReservationStatus, RestrictionSource, Role, UserRestriction
 from app.services.qr_service import qr_token
 
-pending = pytest.mark.skip(reason="US-08 구현 전 — 구현 후 이 데코레이터를 지우세요")
-
 GRID = {"start_at": "2026-11-20T10:00:00", "end_at": "2026-11-20T12:00:00"}
 
 
@@ -26,7 +24,6 @@ def _check_in(client, headers, rid, token):
     return client.post(f"/api/reservations/{rid}/check-in", json={"token": token}, headers=headers)
 
 
-@pending
 def test_us08_ac1_check_in_within_15_minutes(
     client, clock, policy, seats, make_user, auth_headers, make_reservation, terminal
 ):
@@ -41,7 +38,6 @@ def test_us08_ac1_check_in_within_15_minutes(
     assert grid["seats"][0]["status"] == "IN_USE"
 
 
-@pending
 @pytest.mark.parametrize("hm", [(1, 0), (1, 14)])  # 10:00, 10:14 → 허용
 def test_us08_boundary_allowed(
     client, clock, policy, seats, make_user, make_reservation, terminal, hm
@@ -51,7 +47,6 @@ def test_us08_boundary_allowed(
     assert _check_in(client, terminal, r.id, qr_token(r.id)).status_code == 200
 
 
-@pending
 def test_us08_ac2_invalid_token_rejected(
     client, clock, policy, seats, make_user, make_reservation, terminal
 ):
@@ -62,7 +57,6 @@ def test_us08_ac2_invalid_token_rejected(
     assert res.status_code == 400 and res.json()["code"] == "INVALID_QR"
 
 
-@pending
 def test_us08_ac2_already_checked_in_rejected(
     client, clock, policy, seats, make_user, make_reservation, terminal
 ):
@@ -74,7 +68,6 @@ def test_us08_ac2_already_checked_in_rejected(
     assert res.status_code == 409 and res.json()["code"] == "ALREADY_CHECKED_IN"
 
 
-@pending
 @pytest.mark.parametrize("hm", [(0, 59), (1, 15)])  # 09:59 시작 전 / 10:15 마감 정각 (D-32)
 def test_us08_ac3_outside_window_rejected(
     client, clock, policy, seats, make_user, make_reservation, terminal, hm
@@ -86,7 +79,6 @@ def test_us08_ac3_outside_window_rejected(
     assert res.status_code == 409 and res.json()["code"] == "CHECKIN_WINDOW"
 
 
-@pending
 def test_us08_cancelled_reservation_rejected(
     client, clock, policy, seats, make_user, make_reservation, terminal
 ):
@@ -98,7 +90,6 @@ def test_us08_cancelled_reservation_rejected(
     assert res.status_code == 409 and res.json()["code"] == "RESERVATION_NOT_ACTIVE"
 
 
-@pending
 def test_us08_restriction_does_not_block_started_reservation(
     client, clock, db_session, policy, seats, make_user, make_reservation, terminal
 ):

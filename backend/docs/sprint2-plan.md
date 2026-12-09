@@ -58,8 +58,8 @@ Sprint 1과 같은 방식입니다.
 - 각 서비스 메서드의 docstring에 **처리 순서와 결정 번호(D-xx)**를 적어 두었습니다. 그대로 따라 구현하세요.
 - **AC 테스트가 미리 작성**돼 있고 `@pending`으로 건너뜁니다 (`tests/unit/test_us07_qr.py` ~ `test_us19_checkout.py`). 구현하면서 `@pending`을 지우고 통과시키세요.
 - 권한 검사·라우팅은 이미 동작합니다 (예: 학생이 관리자 API 호출 → 403, `@pending` 없는 테스트로 확인).
-- 노쇼 스케줄러는 `SCHEDULER_ENABLED=false`(기본)로 꺼져 있습니다. US-10 구현 후 `.env`와 `config.py` 기본값을 `true`로 바꿉니다. 테스트는 항상 끄고 `NoShowService(db, clock).run()`을 직접 호출합니다.
-- 새 의존성: `APScheduler`(US-10), `segno`(US-07 QR 이미지). QR 읽기용 `jsQR`은 US-08 담당이 `app/static/vendor/jsQR.js`로 추가합니다 (MIT, 오프라인 데모를 위해 CDN 대신 파일로).
+- 노쇼 스케줄러는 US-10 구현으로 `SCHEDULER_ENABLED=true`(기본)입니다. 서버를 켜면 정책 주기(기본 10분)마다 자동 취소를 실행합니다. 이미 만든 `.env`에 `SCHEDULER_ENABLED=false`가 있으면 `true`로 바꾸세요. 테스트는 항상 끄고 `NoShowService(db, clock).run()`을 직접 호출합니다.
+- 새 의존성: `APScheduler`(US-10), `segno`(US-07 QR 이미지). QR 읽기용 `jsQR` 1.4.0은 `app/static/vendor/jsQR.js`로 추가했습니다 (Apache-2.0, 라이선스 `vendor/jsQR.LICENSE.txt`, 오프라인 데모를 위해 CDN 대신 파일로).
 
 | US | 서비스 | 라우터 | 화면 | 테스트 |
 |---|---|---|---|---|
