@@ -6,7 +6,7 @@
 경계: 10:00~12:00 과 12:00~14:00 은 겹치지 않음 (< , > 사용 — <= 쓰면 안 됨)
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -89,7 +89,17 @@ def find_no_show_candidates(db: Session, now: datetime, check_in_minutes: int) -
       확인 (D-36).
     - 서버가 꺼졌다 켜져도 밀린 건을 다음 실행에서 한꺼번에 처리한다.
     """
-    raise NotImplementedError("US-10 find_no_show_candidates")
+    deadline_start = now - timedelta(minutes=check_in_minutes)  # start_at ≤ now - 15분
+    return list(
+        db.scalars(
+            select(Reservation.id)
+            .where(
+                Reservation.status == ReservationStatus.RESERVED,
+                Reservation.start_at <= deadline_start,
+            )
+            .order_by(Reservation.start_at, Reservation.id)
+        )
+    )
 
 
 def list_active_at(db: Session, now: datetime) -> list[Reservation]:

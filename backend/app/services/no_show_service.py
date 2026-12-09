@@ -20,13 +20,19 @@
 - 제한 시작·노쇼 발생 시각 = 처리 시각(now) (Backlog US-10 AC2 "노쇼 처리가 완료되면 즉시").
 """
 
+import logging
+from datetime import timedelta
+
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
-from app.models import CancelOrigin, NoShowEvent, Reservation, User
-from app.repositories import no_show_event_repository
+from app.core.database import transaction
+from app.models import CancelOrigin, NoShowEvent, Reservation, ReservationStatus, User
+from app.repositories import no_show_event_repository, reservation_repository, user_repository
 from app.services.policy_service import PolicyService
 from app.services.restriction_service import RestrictionService
+
+log = logging.getLogger("lsrs.no_show")
 
 
 class NoShowService:
@@ -40,7 +46,18 @@ class NoShowService:
         ids = reservation_repository.find_no_show_candidates(db, now, policy.check_in_minutes)
         for id in ids: 건마다 try: self._auto_cancel(id) except: 로그 남기고 다음 건
         """
-        raise NotImplementedError("US-10 노쇼 감지 run()")
+        now = self.clock.now()
+        minutes = PolicyService(self.db).current().check_in_minutes
+        candidate_ids = reservation_repository.find_no_show_candidates(self.db, now, minutes)
+
+        processed = 0
+        for reservation_id in candidate_ids:
+            try:
+                if self._auto_cancel(reservation_id):
+                    processed += 1
+            except Exception:  # noqa: BLE001 — 한 건 실패해도 나머지 처리, 다음 실행에서 재검사
+                log.exception("노쇼 자동 취소 실패: reservation_id=%s", reservation_id)
+        return processed
 
     def _auto_cancel(self, reservation_id: int) -> bool:
         """US-10 AC1~2: 후보 1건 처리. 처리했으면 True, 이미 처리됐거나 조건이 바뀌었으면 False.
@@ -52,7 +69,32 @@ class NoShowService:
           3. status = AUTO_CANCELLED, cancel_origin = SYSTEM, cancelled_at = now
           4. self.apply_penalty(user_id, reservation_id, CancelOrigin.SYSTEM)
         """
-        raise NotImplementedError("US-10 노쇼 자동 취소 _auto_cancel()")
+        with transaction(self.db):
+            # 1. 잠금 없이 user_id만 확인 → 회원 먼저 잠금 (D-36: 회원 → 예약)
+            snapshot = self.db.get(Reservation, reservation_id)
+            if snapshot is None:
+                return False
+            user_repository.lock_by_id(self.db, snapshot.user_id)
+
+            # 2. 예약 잠금 후 다시 확인 — 그 사이 체크인·취소됐으면 건너뜀 (Core Flow 3)
+            reservation = reservation_repository.lock_by_id(self.db, reservation_id)
+            now = self.clock.now()
+            minutes = PolicyService(self.db).current().check_in_minutes
+            if (
+                reservation is None
+                or reservation.status != ReservationStatus.RESERVED
+                or now < reservation.start_at + timedelta(minutes=minutes)
+            ):
+                return False
+
+            # 3. 자동 취소 → 좌석 즉시 가용 (FR-X-13)
+            reservation.status = ReservationStatus.AUTO_CANCELLED
+            reservation.cancel_origin = CancelOrigin.SYSTEM
+            reservation.cancelled_at = now
+
+            # 4. 노쇼 반영 (카운터 +1, 3회째부터 제한 + 시작 전 예약 취소)
+            self.apply_penalty(reservation.user_id, reservation.id, CancelOrigin.SYSTEM)
+        return True
 
     def apply_penalty(self, user_id: int, reservation_id: int, source: CancelOrigin) -> bool:
         """노쇼 1건 반영 — US-10(source=SYSTEM)·US-11(source=ADMIN, 패널티 선택 시) 공용.
