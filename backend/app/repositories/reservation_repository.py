@@ -107,7 +107,15 @@ def list_active_at(db: Session, now: datetime) -> list[Reservation]:
 
     좌석별 3상태(D-42)와 지표 계산은 AdminDashboardService에서 한다.
     """
-    raise NotImplementedError("US-12 list_active_at")
+    return list(
+        db.scalars(
+            select(Reservation).where(
+                Reservation.status.in_((ReservationStatus.RESERVED, ReservationStatus.CHECKED_IN)),
+                Reservation.start_at <= now,
+                Reservation.end_at > now,
+            )
+        )
+    )
 
 
 def list_current_and_upcoming_for_user(

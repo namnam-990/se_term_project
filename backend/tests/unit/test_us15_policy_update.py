@@ -8,7 +8,6 @@ import pytest
 
 from app.models import ReservationStatus, Role
 
-pending = pytest.mark.skip(reason="US-15 구현 전 — 구현 후 이 데코레이터를 지우세요")
 
 NORMAL = {
     "exam_mode": False,
@@ -40,7 +39,6 @@ def _reserve(client, headers, seat_id, day, start, end):
     return client.post("/api/reservations", json=body, headers=headers)
 
 
-@pending
 def test_us15_ac1_exam_mode_on_limits_booking(
     client, policy, seats, make_user, auth_headers, admin_headers
 ):
@@ -55,7 +53,6 @@ def test_us15_ac1_exam_mode_on_limits_booking(
     assert too_long.json()["code"] == "EXCEEDS_MAX_HOURS"
 
 
-@pending
 def test_us15_ac2_back_to_normal_without_code_change(
     client, policy, seats, make_user, auth_headers, admin_headers
 ):
@@ -66,7 +63,6 @@ def test_us15_ac2_back_to_normal_without_code_change(
     assert res.status_code == 200
 
 
-@pending
 def test_us15_existing_reservations_kept(
     client, db_session, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -77,7 +73,6 @@ def test_us15_existing_reservations_kept(
     assert r.status == ReservationStatus.RESERVED
 
 
-@pending
 @pytest.mark.parametrize(
     "changes", [{"exam_max_hours": 0}, {"normal_days_ahead": -1}, {"check_in_minutes": 0}]
 )
@@ -95,3 +90,14 @@ def test_us15_invalid_values_rejected_by_schema(client, policy, admin_headers):
 def test_us15_student_forbidden(client, policy, make_user, auth_headers):
     res = _put(client, auth_headers(make_user()))
     assert res.status_code == 403 and res.json()["code"] == "FORBIDDEN_ROLE"
+
+
+def test_policy_rejects_max_hours_shorter_than_slot(
+    client, db_session, policy, admin_headers
+):
+    policy.slot_minutes = 90
+    db_session.commit()
+    res = _put(client, admin_headers, exam_max_hours=1)
+    assert (res.status_code, res.json()["code"]) == (400, "INVALID_POLICY")
+    db_session.refresh(policy)
+    assert policy.exam_max_hours == 3

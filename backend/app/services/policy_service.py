@@ -3,10 +3,13 @@ Sprint 2)."""
 
 from sqlalchemy.orm import Session
 
+from app.core.database import transaction
+from app.core.exceptions import BadRequestError, ServiceUnavailableError
 from app.models import OperationPolicy
 from app.repositories.policy_repository import get_current_policy
 from app.schemas.admin import PolicyUpdateRequest
 from app.schemas.seat import PolicyView
+from app.services.booking_rules import check_policy
 
 
 class PolicyService:
@@ -31,4 +34,16 @@ class PolicyService:
         - 적용은 새 예약부터, 기존 예약은 그대로 (소급 없음, D-45)
         - 표시(US-04 FR-R-03)와 예약 검증(US-05, D-25)은 Sprint 1에서 이미 정책을 읽으므로 자동 반영
         """
-        raise NotImplementedError("US-15 정책 변경")
+        with transaction(self.db):
+            policy = self.current()
+            for field, value in req.model_dump().items():
+                setattr(policy, field, value)
+            try:
+                check_policy(policy)
+                if min(policy.normal_max_hours, policy.exam_max_hours) * 60 < policy.slot_minutes:
+                    raise BadRequestError(
+                        "최대 이용 시간은 예약 단위 이상이어야 합니다.", code="INVALID_POLICY"
+                    )
+            except ServiceUnavailableError as exc:
+                raise BadRequestError(exc.message, code="INVALID_POLICY") from exc
+        return policy

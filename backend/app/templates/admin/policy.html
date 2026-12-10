@@ -20,5 +20,6 @@
   <button class="btn" type="submit">저장</button>
 </form>
 <p id="policy-message" role="status"></p>
+<button id="policy-retry" class="btn secondary" type="button" hidden>다시 불러오기</button>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', path='js/admin-policy.js') }}"></script>{% endblock %}

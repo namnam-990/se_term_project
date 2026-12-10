@@ -5,8 +5,6 @@ import pytest
 from app.models import ReservationStatus
 from app.services.qr_service import build_payload, parse_payload, qr_token
 
-pending = pytest.mark.skip(reason="US-07 구현 전 — 구현 후 이 데코레이터를 지우세요")
-
 
 def _qr(client, headers, rid):
     return client.get(f"/api/reservations/{rid}/qr", headers=headers)
@@ -27,7 +25,6 @@ def test_parse_payload_rejects_invalid(text):
 
 
 # ── AC ──
-@pending
 def test_us07_ac1_reserved_shows_qr_with_seat_info(
     client, policy, seats, make_user, auth_headers, make_reservation
 ):
@@ -41,7 +38,6 @@ def test_us07_ac1_reserved_shows_qr_with_seat_info(
     assert _qr(client, auth_headers(me), r.id).json()["payload"] == body["payload"]  # D-33
 
 
-@pending
 @pytest.mark.parametrize("status", [ReservationStatus.CANCELLED, ReservationStatus.AUTO_CANCELLED])
 def test_us07_ac2_cancelled_reservation_qr_inactive(
     client, policy, seats, make_user, auth_headers, make_reservation, status
@@ -53,7 +49,6 @@ def test_us07_ac2_cancelled_reservation_qr_inactive(
     assert body["active"] is False and body["payload"] is None and body["message"]
 
 
-@pending
 def test_us07_ac3_other_students_qr_forbidden(
     client, policy, seats, make_user, auth_headers, make_reservation
 ):
@@ -65,6 +60,5 @@ def test_us07_ac3_other_students_qr_forbidden(
     assert "payload" not in res.json()
 
 
-@pending
 def test_us07_unknown_reservation_404(client, policy, make_user, auth_headers):
     assert _qr(client, auth_headers(make_user()), 9999).status_code == 404
