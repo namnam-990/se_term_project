@@ -65,3 +65,19 @@ button.seat-tile:hover { filter: brightness(0.95); outline: 2px solid var(--fg);
 .kiosk-video { width: 100%; max-width: 480px; background: #111827; border-radius: 8px; }
 .seat-message.ok { color: #166534; }
 .kiosk-result { font-size: 1.25rem; min-height: 1.6em; }
+/* 로그인 화면 — 가운데 카드 */
+.auth-card { max-width: 400px; margin: 48px auto; padding: 32px 28px; background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 16px rgba(17, 24, 39, 0.06); }
+.auth-card h1 { margin: 0 0 4px; font-size: 1.6rem; text-align: center; }
+.auth-subtitle { margin: 0 0 24px; color: var(--muted); text-align: center; }
+.auth-stack { display: grid; gap: 16px; }
+.auth-stack label { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
+.auth-stack input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; color: var(--fg); font: inherit; }
+.auth-stack input:focus { border-color: var(--primary); outline: 2px solid rgba(37, 99, 235, 0.2); outline-offset: 0; }
+.btn-block { display: block; width: 100%; min-height: 44px; text-align: center; font: inherit; font-size: 15px; font-weight: 600; }
+.auth-stack .btn-block { margin-top: 4px; }
+.auth-message { margin: 16px 0 0; padding: 10px 12px; border-radius: 8px; background: #f3f4f6; font-size: 14px; }
+.auth-message:empty { display: none; }
+.auth-message[data-state="error"] { background: #fee2e2; color: #991b1b; }
+.auth-message[data-state="ok"] { background: #dcfce7; color: #166534; }
+.auth-card .btn-block.secondary { margin-top: 12px; }
+.auth-footer { margin: 20px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
