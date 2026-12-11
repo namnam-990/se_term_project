@@ -16,7 +16,10 @@ from app.core.database import transaction
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.models import CancelOrigin, Reservation, ReservationStatus, Role, User
 from app.repositories import reservation_repository, restriction_repository, user_repository
+from app.repositories import seat_repository
 from app.schemas.admin import (
+    DashboardSeat,
+    DashboardSeatStatus,
     AdminCancelRequest,
     AdminReservationItem,
     AdminUserItem,
@@ -93,7 +96,32 @@ class AdminDashboardService:
           / total × 100
           (total 0이면 0.0, 소수 첫째 자리 반올림)
         """
-        raise NotImplementedError("US-12 대시보드")
+        now = self.clock.now()
+        statuses = {}
+        for reservation in reservation_repository.list_active_at(self.db, now):
+            if reservation.status == ReservationStatus.CHECKED_IN:
+                statuses[reservation.seat_id] = DashboardSeatStatus.IN_USE
+            else:
+                statuses.setdefault(reservation.seat_id, DashboardSeatStatus.WAITING)
+        seats = [
+            DashboardSeat(
+                seat_id=seat.id,
+                seat_number=seat.seat_number,
+                grid_row=seat.grid_row,
+                grid_col=seat.grid_col,
+                status=statuses.get(seat.id, DashboardSeatStatus.EMPTY),
+            )
+            for seat in seat_repository.list_enabled(self.db)
+        ]
+        total = len(seats)
+        in_use = sum(seat.status == DashboardSeatStatus.IN_USE for seat in seats)
+        waiting = sum(seat.status == DashboardSeatStatus.WAITING for seat in seats)
+        return DashboardResponse(
+            as_of=now, total_seats=total, in_use=in_use, waiting=waiting,
+            remaining=total - in_use - waiting,
+            utilization_rate=round(in_use * 100 / total, 1) if total else 0.0,
+            seats=seats,
+        )
 
 
 class AdminUserService:

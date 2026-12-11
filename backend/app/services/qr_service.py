@@ -18,12 +18,16 @@
 import hashlib
 import hmac
 
+import segno
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
 from app.core.config import get_settings
 from app.core.security import sha256
-from app.models import User
+from app.core.database import transaction
+from app.core.exceptions import ForbiddenError, NotFoundError
+from app.models import ReservationStatus, User
+from app.repositories import reservation_repository
 from app.schemas.checkin import QrResponse
 
 PAYLOAD_PREFIX = "LSRS"
@@ -71,4 +75,24 @@ class QrService:
            payload = build_payload(...), svg = segno로 만든 SVG 문자열
            (segno.make(payload).svg_inline(scale=...) 등 — segno 문서 참고)
         """
-        raise NotImplementedError("US-07 QR 발급")
+        with transaction(self.db):
+            reservation = reservation_repository.lock_by_id(self.db, reservation_id)
+            if reservation is None:
+                raise NotFoundError("예약을 찾을 수 없습니다.", code="RESERVATION_NOT_FOUND")
+            if reservation.user_id != user.id:
+                raise ForbiddenError("본인의 예약만 조회할 수 있습니다.", code="NOT_OWNER")
+            response = QrResponse(
+                reservation_id=reservation.id,
+                seat_number=reservation.seat.seat_number,
+                start_at=reservation.start_at,
+                end_at=reservation.end_at,
+                active=reservation.status == ReservationStatus.RESERVED,
+            )
+            if response.active:
+                if reservation.qr_token_hash is None:
+                    reservation.qr_token_hash = qr_token_hash(reservation.id)
+                response.payload = build_payload(reservation.id, response.seat_number)
+                response.svg = segno.make_qr(response.payload).svg_inline(scale=6, light="white")
+            else:
+                response.message = "사용할 수 없는 예약입니다."
+        return response

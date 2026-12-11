@@ -6,7 +6,7 @@
   학생 본인 확인은 QR 토큰으로 한다.
 """
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock, get_clock
@@ -25,10 +25,12 @@ router = APIRouter(prefix="/api/reservations", tags=["check-in"])
 @router.get("/{reservation_id}/qr", response_model=QrResponse)
 def get_qr(
     reservation_id: int,
+    response: Response,
     user: User = Depends(require_student),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
+    response.headers["Cache-Control"] = "no-store"
     return QrService(db, clock).get_qr(user, reservation_id)
 
 

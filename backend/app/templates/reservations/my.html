@@ -15,6 +15,12 @@
   </label>
 </div>
 <p id="reservation-message" role="status"></p>
+<dialog id="reservation-qr" aria-labelledby="reservation-qr-title">
+  <h2 id="reservation-qr-title">체크인 QR</h2>
+  <p id="reservation-qr-message" role="status"></p>
+  <img id="reservation-qr-image" alt="좌석 체크인 QR 코드" hidden>
+  <form method="dialog"><button class="btn secondary">닫기</button></form>
+</dialog>
 <!-- US-09: 직접 취소 — 사유 선택 (FR-X-02) -->
 <section id="cancel-panel" class="cancel-panel" hidden aria-live="polite">
   <p id="cancel-summary"></p>

@@ -7,8 +7,6 @@ import pytest
 
 from app.models import ReservationStatus, Role
 
-pending = pytest.mark.skip(reason="US-12 구현 전 — 구현 후 이 데코레이터를 지우세요")
-
 
 @pytest.fixture
 def admin_headers(make_user, auth_headers):
@@ -23,7 +21,6 @@ def _statuses(body) -> dict[str, str]:
     return {s["seat_number"]: s["status"] for s in body["seats"]}
 
 
-@pending
 def test_us12_ac1_ac2_metrics_and_three_state_grid(
     client, clock, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -44,7 +41,6 @@ def test_us12_ac1_ac2_metrics_and_three_state_grid(
     }
 
 
-@pending
 def test_us12_overdue_reserved_still_waiting_until_auto_cancel(
     client, clock, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -54,7 +50,6 @@ def test_us12_overdue_reserved_still_waiting_until_auto_cancel(
     assert _statuses(_dashboard(client, admin_headers))["A-01"] == "WAITING"
 
 
-@pending
 def test_us12_ac3_reflects_changes_after_refresh(
     client, clock, db_session, policy, seats, make_user, make_reservation, admin_headers
 ):
@@ -68,7 +63,6 @@ def test_us12_ac3_reflects_changes_after_refresh(
     assert (body["in_use"], body["waiting"], body["remaining"]) == (1, 0, 3)
 
 
-@pending
 def test_us12_no_seats_rate_zero(client, policy, admin_headers):
     """설계서 5장: 운영 좌석 0석이면 0%"""
     body = _dashboard(client, admin_headers)

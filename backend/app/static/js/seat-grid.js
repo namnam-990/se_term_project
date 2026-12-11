@@ -47,7 +47,8 @@ async function refreshSeats() {
       query: range,
     });
     if (currentQuery !== seatQuery) return;
-    const period = policy.exam_mode ? "당일~다음 날" : `오늘부터 ${policy.days_ahead}일 후까지`;
+    const period = { 0: "오늘", 1: "당일~다음 날" }[policy.days_ahead]
+      ?? `오늘부터 ${policy.days_ahead}일 후까지`;
     seatPolicy.textContent =
       `${policy.exam_mode ? "시험 기간" : "평상시"} · 예약 가능 기간 ${period} · ` +
       `최대 예약 ${policy.max_hours}시간 · ` +

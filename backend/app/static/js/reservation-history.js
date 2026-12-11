@@ -14,6 +14,39 @@ const cancelDetail = document.getElementById("cancel-detail");
 const cancelConfirm = document.getElementById("cancel-confirm");
 let cancelTarget = null;
 
+const qrDialog = document.getElementById("reservation-qr");
+const qrMessage = document.getElementById("reservation-qr-message");
+const qrImage = document.getElementById("reservation-qr-image");
+let qrRequest = 0;
+
+async function showReservationQr(item) {
+  const request = ++qrRequest;
+  qrImage.hidden = true;
+  qrImage.removeAttribute("src");
+  qrMessage.textContent = item.seat_number + " 좌석의 QR을 불러오는 중입니다.";
+  qrDialog.showModal();
+  try {
+    const qr = await api("/api/reservations/" + item.id + "/qr");
+    if (request !== qrRequest || !qrDialog.open) return;
+    if (!qr.active) {
+      qrMessage.textContent = qr.message;
+      return;
+    }
+    qrImage.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr.svg);
+    qrImage.hidden = false;
+    qrMessage.textContent = qr.seat_number + " 좌석 · 체크인 단말기에 QR을 보여 주세요.";
+  } catch (error) {
+    if (request === qrRequest && qrDialog.open) {
+      qrMessage.textContent = error.message || "체크인 QR을 불러오지 못했습니다.";
+    }
+  }
+}
+
+qrDialog.addEventListener("close", () => {
+  qrImage.hidden = true;
+  qrImage.removeAttribute("src");
+});
+
 async function refreshReservations() {
   const currentQuery = ++reservationQuery;
   closeCancelPanel();
@@ -39,6 +72,14 @@ async function refreshReservations() {
       for (const value of values) row.insertCell().textContent = value;
       // US-09: 입실 전(RESERVED)만 취소 버튼. 체크인 마감(시작+15분) 이후는 서버가 거부하고 안내 (D-26)
       const actionCell = row.insertCell();
+      if (["RESERVED", "CANCELLED", "AUTO_CANCELLED"].includes(item.status)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn secondary small";
+        button.textContent = "QR 보기";
+        button.addEventListener("click", () => showReservationQr(item));
+        actionCell.append(button);
+      }
       if (item.status === "RESERVED") {
         const button = document.createElement("button");
         button.type = "button";
