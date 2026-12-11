@@ -8,7 +8,6 @@ import pytest
 
 from app.models import ReservationStatus, Role
 
-
 NORMAL = {
     "exam_mode": False,
     "normal_days_ahead": 7,
@@ -92,9 +91,7 @@ def test_us15_student_forbidden(client, policy, make_user, auth_headers):
     assert res.status_code == 403 and res.json()["code"] == "FORBIDDEN_ROLE"
 
 
-def test_policy_rejects_max_hours_shorter_than_slot(
-    client, db_session, policy, admin_headers
-):
+def test_policy_rejects_max_hours_shorter_than_slot(client, db_session, policy, admin_headers):
     policy.slot_minutes = 90
     db_session.commit()
     res = _put(client, admin_headers, exam_max_hours=1)

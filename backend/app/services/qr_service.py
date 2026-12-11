@@ -17,15 +17,16 @@
 
 import hashlib
 import hmac
+import io
 
 import segno
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
 from app.core.config import get_settings
-from app.core.security import sha256
 from app.core.database import transaction
 from app.core.exceptions import ForbiddenError, NotFoundError
+from app.core.security import sha256
 from app.models import ReservationStatus, User
 from app.repositories import reservation_repository
 from app.schemas.checkin import QrResponse
@@ -92,7 +93,13 @@ class QrService:
                 if reservation.qr_token_hash is None:
                     reservation.qr_token_hash = qr_token_hash(reservation.id)
                 response.payload = build_payload(reservation.id, response.seat_number)
-                response.svg = segno.make_qr(response.payload).svg_inline(scale=6, light="white")
+                # svg_inline()은 xmlns가 없어 <img src="data:image/svg+xml,...">에서 빈 이미지가
+                # 되므로, xmlns가 들어간 SVG로 만든다 (화면은 img data URL로 표시)
+                buf = io.BytesIO()
+                segno.make_qr(response.payload).save(
+                    buf, kind="svg", scale=6, light="white", xmldecl=False, nl=False
+                )
+                response.svg = buf.getvalue().decode()
             else:
                 response.message = "사용할 수 없는 예약입니다."
         return response
