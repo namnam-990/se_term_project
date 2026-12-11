@@ -15,16 +15,20 @@ from app.core.clock import Clock
 from app.core.database import transaction
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.models import CancelOrigin, Reservation, ReservationStatus, Role, User
-from app.repositories import reservation_repository, restriction_repository, user_repository
-from app.repositories import seat_repository
+from app.repositories import (
+    reservation_repository,
+    restriction_repository,
+    seat_repository,
+    user_repository,
+)
 from app.schemas.admin import (
-    DashboardSeat,
-    DashboardSeatStatus,
     AdminCancelRequest,
     AdminReservationItem,
     AdminUserItem,
     AdminUserListResponse,
     DashboardResponse,
+    DashboardSeat,
+    DashboardSeatStatus,
     StatisticsResponse,
 )
 from app.services.no_show_service import NoShowService
@@ -117,7 +121,10 @@ class AdminDashboardService:
         in_use = sum(seat.status == DashboardSeatStatus.IN_USE for seat in seats)
         waiting = sum(seat.status == DashboardSeatStatus.WAITING for seat in seats)
         return DashboardResponse(
-            as_of=now, total_seats=total, in_use=in_use, waiting=waiting,
+            as_of=now,
+            total_seats=total,
+            in_use=in_use,
+            waiting=waiting,
             remaining=total - in_use - waiting,
             utilization_rate=round(in_use * 100 / total, 1) if total else 0.0,
             seats=seats,
