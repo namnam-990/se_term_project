@@ -8,14 +8,17 @@ function bindAuthForm(id, path, onSuccess) {
     const button = form.querySelector("button[type=submit]");
     button.disabled = true;
     authMessage.textContent = "처리 중입니다.";
+    authMessage.dataset.state = "busy";
     try {
       const body = Object.fromEntries(new FormData(form));
       if (body.name === "") delete body.name;
       const data = await api(path, { method: "POST", body, redirectOnUnauthorized: false });
       authMessage.textContent = data.message || "로그인되었습니다.";
+      authMessage.dataset.state = "ok";
       onSuccess?.(data, body);
     } catch (error) {
       authMessage.textContent = error.message || "요청을 처리하지 못했습니다. 다시 시도하세요.";
+      authMessage.dataset.state = "error"; // 오류는 빨간 안내 상자 (style.css .auth-message)
       const link = document.getElementById("verify-link");
       if (link && error.code === "ACCOUNT_PENDING") link.hidden = false;
     } finally {
