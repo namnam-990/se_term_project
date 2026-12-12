@@ -51,8 +51,8 @@
 | DELETE | `/api/admin/users/{id}/restriction` | 관리자 | 14 | - | `AdminUserItem` |
 | POST | `/api/admin/users/{id}/no-shows/reset` | 관리자 | 14 | - | `AdminUserItem` |
 | PUT | `/api/admin/policies/current` | 관리자 | 15 | `PolicyUpdateRequest` | `PolicyView` (초기값은 `GET /api/policies/current`) |
-| GET | `/api/admin/statistics?from=&to=` | 관리자 | 16 (D-53 개정으로 구현, 집계 기준 D-54. 시작일 > 종료일 400 `INVALID_PERIOD`) | query | `StatisticsResponse` |
-| PUT | `/api/admin/users/{id}/role` | 관리자 | 17 (D-53 개정으로 구현. 본인 400 `CANNOT_CHANGE_OWN_ROLE`, 없음 404 `USER_NOT_FOUND`) | `RoleChangeRequest {role}` | `AdminUserItem` |
+| GET | `/api/admin/statistics?from=&to=` | 관리자 | 16 (집계 기준 D-54. 시작일 > 종료일 400 `INVALID_PERIOD`) | query | `StatisticsResponse` |
+| PUT | `/api/admin/users/{id}/role` | 관리자 | 17 (본인 400 `CANNOT_CHANGE_OWN_ROLE`, 없음 404 `USER_NOT_FOUND`) | `RoleChangeRequest {role}` | `AdminUserItem` |
 | (내부) | 노쇼 스케줄러 10분 주기 | - | 10 | - | `NoShowService.run()` (D-37) |
 
 **이용 제한 (D-51)**: 자동·수동 제한이 걸리면 그 학생의 시작 전 예약은 `CANCELLED` + `cancel_reason = "USER_RESTRICTED"`로 바뀐다 (노쇼 아님). 내 예약 화면에서 이 사유를 "이용 제한으로 취소"로 표시.

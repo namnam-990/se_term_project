@@ -15,7 +15,6 @@
 → 결정 기록 (Sprint 2 결정 3.2~3.5장, 설계서 대비 기록 5장): [`docs/decisions.md`](docs/decisions.md)
 
 **개발 상태**: Sprint 1(US-01~06·09)과 Sprint 2(US-07·08·10~17·19) **구현 완료** — 단위 테스트 238 passed, MySQL 통합 테스트 9 passed.
-Could US-16(통계)·US-17(관리자 권한)도 범위를 줄이지 않기 위해 구현했습니다 (D-53 개정, D-54).
 
 <details><summary>Sprint 1 — Core (30 SP)</summary>
 

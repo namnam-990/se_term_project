@@ -1,7 +1,7 @@
 """관리자 기능 Service — US-11 강제 취소, US-12 대시보드, US-13 학생 검색,
 US-16 통계, US-17 권한.
 
-담당자는 sprint2-plan.md 참고 (클래스별로 담당이 다름). US-16·17은 D-53 개정으로 구현.
+담당자는 sprint2-plan.md 참고 (클래스별로 담당이 다름).
 설계서 6장 추적표의 서비스 이름을 그대로 사용:
 AdminReservationService · AdminDashboardService · AdminUserService · StatisticsService
 모든 엔드포인트는 Router에서 require_admin으로 보호한다 (FR-U-12, D-07).
