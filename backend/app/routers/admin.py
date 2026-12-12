@@ -12,7 +12,7 @@ from app.core.clock import Clock, get_clock
 from app.core.csrf import verify_csrf
 from app.core.database import get_db
 from app.core.deps import require_admin
-from app.models import User
+from app.models import Role, User
 from app.schemas.admin import (
     AdminCancelRequest,
     AdminUserItem,
@@ -70,11 +70,16 @@ def dashboard(
 def list_users(
     student_no: str | None = Query(default=None),
     seat_number: str | None = Query(default=None),
+    role: Role | None = Query(default=None),
     _: User = Depends(require_admin),
     db: Session = Depends(get_db),
     clock: Clock = Depends(get_clock),
 ):
-    return AdminUserService(db, clock).list_users(student_no=student_no, seat_number=seat_number)
+    """US-13 학생 검색. role=ROLE_ADMIN이면 관리자 계정 목록 (US-17 권한 회수용, D-54)."""
+    service = AdminUserService(db, clock)
+    if role == Role.ROLE_ADMIN:
+        return service.list_admins()
+    return service.list_users(student_no=student_no, seat_number=seat_number)
 
 
 # ───────────── US-14 이용 제한·노쇼 초기화 ─────────────

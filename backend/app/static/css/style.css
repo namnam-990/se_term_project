@@ -81,3 +81,6 @@ button.seat-tile:hover { filter: brightness(0.95); outline: 2px solid var(--fg);
 .auth-message[data-state="ok"] { background: #dcfce7; color: #166534; }
 .auth-card .btn-block.secondary { margin-top: 12px; }
 .auth-footer { margin: 20px 0 0; text-align: center; color: var(--muted); font-size: 14px; }
+/* US-16 통계 — 가동률 막대 */
+.stats-table td:last-child { position: relative; min-width: 220px; }
+.stats-bar { display: inline-block; height: 10px; margin-right: 8px; vertical-align: middle; background: var(--primary); border-radius: 4px; }

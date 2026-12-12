@@ -17,7 +17,7 @@ Sprint 1과 같은 루브릭 항목입니다. 배점은 최종 데모 루브릭�
 
 **보류(재시연) 조건**: 시연 환경에서 실행 안 됨 / 아무도 핵심 로직 설명 못 함 / 설계서 없이 개발한 정황
 
-**Sprint 2 범위**: Must 10개 — US-07 QR · US-08 체크인 · US-10 노쇼 · US-11 강제 취소 · US-12 대시보드 · US-13 학생 검색 · US-14 제한·초기화 · US-15 정책 전환 · US-19 퇴실. Could(US-16 통계, US-17 권한)는 팀 결정으로 제외 (D-53).
+**Sprint 2 범위**: Backlog Sprint 2 전체 11개 — Must 9개(US-07 QR · US-08 체크인 · US-10 노쇼 · US-11 강제 취소 · US-12 대시보드 · US-13 학생 검색 · US-14 제한·초기화 · US-15 정책 전환 · US-19 퇴실) + Could 2개(US-16 통계 · US-17 관리자 권한, D-53 개정으로 구현).
 
 ---
 
@@ -31,7 +31,7 @@ cd backend
 docker compose up -d db
 python -m scripts.init_db --reset          # ⚠️ 전부 삭제 — 준비를 시작할 때 1번만
 python -m scripts.seed --reset-policy      # 좌석 40석 + 계정 6개(kiosk 포함) + 기본 정책
-pytest                                     # 단위 테스트 전부 통과 확인 (228 passed 기준)
+pytest                                     # 단위 테스트 전부 통과 확인 (238 passed 기준)
 uvicorn app.main:app --reload --host 0.0.0.0   # 휴대폰에서도 접속하도록 0.0.0.0
 ```
 
@@ -165,6 +165,17 @@ python -c "from app.core.database import SessionLocal; from app.core.clock impor
 > 잘못된 값(최대 시간 0 등) 400, 기존 예약 유지(소급 없음, D-45)는 자동 테스트.
 > 시간이 넘치면 줄일 후보: US-08 AC2 보충, US-14 AC1, US-15 AC3.
 
+### US-16·17 통계·관리자 권한 ⏱ 5:45~6:15 — 창 B
+| AC | 입력 | 보여야 할 것 |
+|---|---|---|
+| US-16 AC1 | 메뉴 "통계" (기본: 최근 7일) | 날짜별·시간대별 가동률 표 (오늘 A-05 체크인~퇴실 이용이 반영됨) |
+| US-16 AC2 | 시작일을 종료일보다 늦게 → 조회 | "시작일이 종료일보다 늦습니다. 기간을 다시 선택해 주세요." |
+| US-17 AC1 | 학생 관리 → `202200002` 행 "관리자 권한 부여" → 확인 | 아래 "관리자 계정" 목록에 `202200002` 추가 (학생 목록에서는 빠짐) |
+| US-17 AC2 | 관리자 계정 목록의 `202200002` "권한 회수" → 확인 | 목록에서 빠지고 학생으로 돌아감 (회수 즉시 관리자 API 403은 자동 테스트) |
+| US-17 AC3 | (설명) 본인 계정은 "본인 계정"으로 표시, 버튼 없음 | 서버도 400 `CANNOT_CHANGE_OWN_ROLE` → 자동 테스트 |
+
+> US-16 AC3(이용 기록 없음 → 0%)은 자동 테스트. 집계 기준(운영 시간 안, 체크인~퇴실)은 D-54.
+
 ---
 
 ## 3. 예외·경계 케이스 (팀 선택 3개 + 자동 테스트)
@@ -183,7 +194,7 @@ python -c "from app.core.database import SessionLocal; from app.core.clock impor
 통합 테스트는 `TEST_DATABASE_URL`이 필요합니다 (PowerShell):
 `$env:TEST_DATABASE_URL="mysql+pymysql://lsrs:lsrs_pw@127.0.0.1:3306/lsrs_test?charset=utf8mb4"` → `pytest -m integration -v` (9 passed)
 
-데모 직전 한 번에 확인: `pytest -v` → 통과 개수 화면(228 passed, 15 skipped)을 캡처해 두면 Q&A에서 바로 보여줄 수 있어요. skipped 15개 = MySQL 통합 9개(따로 실행) + Could US-16·17 6개(D-53 제외).
+데모 직전 한 번에 확인: `pytest -v` → 통과 개수 화면(238 passed, 9 skipped)을 캡처해 두면 Q&A에서 바로 보여줄 수 있어요. skipped 9개 = MySQL 통합 테스트(따로 실행).
 
 ---
 
@@ -232,13 +243,8 @@ python -c "from app.core.database import SessionLocal; from app.core.clock impor
 | 4 | 노쇼 3회 이후 | 명세 "3회 누적 시 3일" | **3회째부터 노쇼마다 3일**, 이미 제한 중이면 더 긴 쪽 유지. 자동 해제는 횟수를 0으로 만들지 않음 | D-17 |
 | 5 | 사용 중 예약 강제 취소 | 상태 전이 목록에 없음 | 설계서 "사용 중 강제 종료" 문구 근거로 허용, 퇴실 시각 기록 | D-40 |
 | 6 | 관리자 대시보드 상태 | 좌석 조회는 4상태 | 관리자 그리드는 **3상태**(빈 좌석·사용 중·체크인 대기), 30초 자동 갱신 | D-42·52 |
-| 7 | Could US-16·17 | Release Plan Sprint 2 | **이번 스프린트 제외** (명세 '권장', Must 집중). 스켈레톤만 유지, 메뉴 숨김 | D-53 |
+| 7 | Could US-16·17 | Release Plan Sprint 2 (Could) | 처음엔 제외했다가 **구현** (명세 MVP 범위 안, 과제 규칙상 범위 축소 감점 방지). 통계 집계 기준·권한 회수 화면은 팀이 정함 | D-53 개정·D-54 |
 
 설계서와 다르게 구현한 것: **없음** (설계서에 없는 부분을 더하거나 해석한 것은 decisions.md 5장에 기록).
 
-**미완료 US와 사유** (PPT·스프린트 로그②)
-
-| US | 상태 | 사유 | 이후 계획 |
-|---|---|---|---|
-| US-16 통계 (Could) | 미구현 (API 501, 테스트 `@pending`) | Must 우선, 팀 결정 (D-53) | 스켈레톤 유지 — 향후 확장 |
-| US-17 관리자 권한 (Could) | 미구현 (API 501, 테스트 `@pending`) | Must 우선, 팀 결정 (D-53) | 스켈레톤 유지 — 향후 확장 |
+**미완료 US**: 없음 — Backlog v1.2.0 Sprint 2의 11개 US(37 SP)를 모두 구현했습니다.

@@ -10,12 +10,12 @@
 
 ## 1. 현재 스프린트
 
-**Sprint 2 — Quality & Admin (Must 33 SP, Could US-16·17 제외)**: QR 체크인·퇴실, 노쇼 자동 취소·이용 제한, 관리자 대시보드·학생 관리·정책 전환
+**Sprint 2 — Quality & Admin (37 SP 전체)**: QR 체크인·퇴실, 노쇼 자동 취소·이용 제한, 관리자 대시보드·학생 관리·정책 전환
 → 계획·담당·AC 체크리스트: [`docs/sprint2-plan.md`](docs/sprint2-plan.md) · 데모 [`docs/sprint2-demo.md`](docs/sprint2-demo.md)
 → 결정 기록 (Sprint 2 결정 3.2~3.5장, 설계서 대비 기록 5장): [`docs/decisions.md`](docs/decisions.md)
 
-**개발 상태**: Sprint 1(US-01~06·09)과 Sprint 2 Must(US-07·08·10~15·19) **구현 완료** — 단위 테스트 228 passed, MySQL 통합 테스트 9 passed.
-Could US-16(통계)·US-17(관리자 권한)은 팀 결정으로 제외(D-53): API는 `501 NOT_IMPLEMENTED`, 테스트는 `@pending`(skip), 관리자 메뉴의 '통계' 링크는 숨김.
+**개발 상태**: Sprint 1(US-01~06·09)과 Sprint 2(US-07·08·10~17·19) **구현 완료** — 단위 테스트 238 passed, MySQL 통합 테스트 9 passed.
+Could US-16(통계)·US-17(관리자 권한)도 범위를 줄이지 않기 위해 구현했습니다 (D-53 개정, D-54).
 
 <details><summary>Sprint 1 — Core (30 SP)</summary>
 
@@ -83,7 +83,7 @@ uvicorn app.main:app --reload
 | 화면 | 주소 | 계정 |
 |---|---|---|
 | 좌석 조회·예약 / 내 예약(QR 보기·퇴실) | `/seats`, `/me/reservations` | 학생 |
-| 관리자 대시보드 / 학생 관리 / 운영 정책 | `/admin`, `/admin/users`, `/admin/policy` | `admin` |
+| 관리자 대시보드 / 학생 관리(권한 부여·회수 포함) / 운영 정책 / 통계 | `/admin`, `/admin/users`, `/admin/policy`, `/admin/statistics` | `admin` |
 | 체크인 단말 (웹캠으로 학생 QR 스캔) | `/kiosk` | `kiosk` |
 
 ### 2.4 체크인 시연 (휴대폰 + 노트북 웹캠)
@@ -106,7 +106,7 @@ ipconfig                                         # 노트북 IPv4 확인 (예: 1
 
 | 로그인 ID | 상태 | 비밀번호 | 용도 |
 |---|---|---|---|
-| `admin` | 관리자 | `Admin!2345` | 대시보드·학생 관리·운영 정책 |
+| `admin` | 관리자 | `Admin!2345` | 대시보드·학생 관리·운영 정책·통계 |
 | `kiosk` | 체크인 단말기 (관리자 권한) | `Kiosk!2345` | `/kiosk` 화면 전용 (D-30). 다른 용도로 쓰지 않기 |
 | `202200001` | 학생 ACTIVE | `Student!234` | 기본 시연 계정 |
 | `202200002` | 학생 ACTIVE | `Student!234` | 같은 좌석 충돌, 타인 예약 접근 |
