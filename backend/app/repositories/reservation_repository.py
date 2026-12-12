@@ -156,5 +156,17 @@ def find_upcoming_reserved_for_user(db: Session, user_id: int, now: datetime) ->
 
 
 def list_checked_in_between(db: Session, start: datetime, end: datetime) -> list[Reservation]:
-    """US-16 통계 (Could): 조회 구간과 겹치는 체크인 이력 (checked_in_at IS NOT NULL)."""
-    raise NotImplementedError("US-16 list_checked_in_between")
+    """US-16 통계: 조회 구간 [start, end)와 겹치는 체크인 이력 (checked_in_at IS NOT NULL).
+
+    겹침 판단은 체크인 시각 < end AND 예약 종료 > start. 실제 이용 끝(퇴실·강제 종료)은
+    StatisticsService가 ended_at으로 다시 자른다.
+    """
+    return list(
+        db.scalars(
+            select(Reservation).where(
+                Reservation.checked_in_at.is_not(None),
+                Reservation.checked_in_at < end,
+                Reservation.end_at > start,
+            )
+        )
+    )

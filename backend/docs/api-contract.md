@@ -46,12 +46,13 @@
 | POST | `/api/admin/reservations/{id}/cancel` | 관리자 | 11 | `AdminCancelRequest {reason, detail, apply_penalty}` | `ReservationResponse` |
 | GET | `/api/admin/dashboard` | 관리자 | 12 | - | `DashboardResponse` (그리드 3상태 `EMPTY·IN_USE·WAITING`, D-42) |
 | GET | `/api/admin/users?student_no=&seat_number=` | 관리자 | 13 | query | `AdminUserListResponse` (학생별 `reservations` 포함, D-38) |
+| GET | `/api/admin/users?role=ROLE_ADMIN` | 관리자 | 17 | query | `AdminUserListResponse` — 관리자 계정 목록 (권한 회수용, D-54) |
 | PUT | `/api/admin/users/{id}/restriction` | 관리자 | 14 | `RestrictionSetRequest {until, reason}` | `AdminUserItem` |
 | DELETE | `/api/admin/users/{id}/restriction` | 관리자 | 14 | - | `AdminUserItem` |
 | POST | `/api/admin/users/{id}/no-shows/reset` | 관리자 | 14 | - | `AdminUserItem` |
 | PUT | `/api/admin/policies/current` | 관리자 | 15 | `PolicyUpdateRequest` | `PolicyView` (초기값은 `GET /api/policies/current`) |
-| GET | `/api/admin/statistics?from=&to=` | 관리자 | 16 (Could, **이번 스프린트 제외** D-53 — 501) | query | `StatisticsResponse` |
-| PUT | `/api/admin/users/{id}/role` | 관리자 | 17 (Could, **이번 스프린트 제외** D-53 — 501) | `RoleChangeRequest {role}` | `AdminUserItem` |
+| GET | `/api/admin/statistics?from=&to=` | 관리자 | 16 (D-53 개정으로 구현, 집계 기준 D-54. 시작일 > 종료일 400 `INVALID_PERIOD`) | query | `StatisticsResponse` |
+| PUT | `/api/admin/users/{id}/role` | 관리자 | 17 (D-53 개정으로 구현. 본인 400 `CANNOT_CHANGE_OWN_ROLE`, 없음 404 `USER_NOT_FOUND`) | `RoleChangeRequest {role}` | `AdminUserItem` |
 | (내부) | 노쇼 스케줄러 10분 주기 | - | 10 | - | `NoShowService.run()` (D-37) |
 
 **이용 제한 (D-51)**: 자동·수동 제한이 걸리면 그 학생의 시작 전 예약은 `CANCELLED` + `cancel_reason = "USER_RESTRICTED"`로 바뀐다 (노쇼 아님). 내 예약 화면에서 이 사유를 "이용 제한으로 취소"로 표시.

@@ -53,6 +53,13 @@ def add(db: Session, user: User) -> User:
 # ───────────────────────── Sprint 2 (스켈레톤 — 담당자가 구현) ─────────────────────────
 
 
+def list_admins(db: Session) -> list[User]:
+    """US-17: 관리자 계정 목록 (권한 회수 대상 확인용). 로그인 ID순."""
+    return list(
+        db.scalars(select(User).where(User.role == Role.ROLE_ADMIN).order_by(User.login_id))
+    )
+
+
 def list_students(db: Session, student_no: str | None = None) -> list[User]:
     """US-13 AC1·2: 학생 목록 (학번 검색 시 일치하는 학생만). 학번순."""
     query = select(User).where(User.role == Role.ROLE_STUDENT)
