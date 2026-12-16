@@ -116,6 +116,10 @@ async function startKiosk() {
     return;
   }
   if (!(await ensureTerminalAccount())) return;
+  // 체크인 가능 시간은 운영 정책 값 (명세 4.1 하드코딩 금지, D-32)
+  api("/api/policies/current")
+    .then((policy) => { document.getElementById("kiosk-window").textContent = `${policy.check_in_minutes}분`; })
+    .catch(() => {});
   try {
     kioskVideo.srcObject = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: "environment" },
