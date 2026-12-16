@@ -31,26 +31,28 @@ cd backend
 docker compose up -d db
 python -m scripts.init_db --reset          # ⚠️ 전부 삭제 — 준비를 시작할 때 1번만
 python -m scripts.seed --reset-policy      # 좌석 40석 + 계정 6개(kiosk 포함) + 기본 정책
-pytest                                     # 단위 테스트 전부 통과 확인 (238 passed 기준)
-uvicorn app.main:app --reload --host 0.0.0.0   # 휴대폰에서도 접속하도록 0.0.0.0
+pytest                                     # 단위 테스트 전부 통과 확인 (243 passed 기준)
+uvicorn app.main:app --reload                 # 노트북 한 대로 시연 (휴대폰 사용 안 함)
 ```
 
 - [ ] `.env`에 `SCHEDULER_ENABLED=true` (노쇼 자동 처리 10분 주기, 없으면 기본값 true)
 - [ ] seed 출력에 `kiosk (체크인 단말기): kiosk / Kiosk!2345` 표시
 - [ ] `202200004`의 이용 제한은 seed 실행 시점부터 3일 → **데모 3일 이내에 seed 실행**
-- [ ] `ipconfig`로 노트북 IPv4 확인 → 휴대폰 브라우저에서 `http://<IP>:8000` 접속 확인 (Windows 방화벽 허용 팝업이 뜨면 "허용")
+- [ ] 노트북 브라우저에서 `http://localhost:8000` 접속 확인 (카메라는 localhost 또는 HTTPS에서만 동작)
 
-### 1.1 체크인 시연 장비
+### 1.1 체크인 시연 장비 (노트북 1대, 휴대폰 사용 안 함)
 
-체크인은 **학생이 가진 QR을 도서관 단말기가 스캔**하는 흐름입니다 (D-30).
+체크인은 **학생이 가진 QR을 도서관 단말기가 스캔**하는 흐름입니다 (D-30). 시연은 노트북 한 대에서 **QR 발급 화면**과 **단말기 스캔 화면**을 보여 줍니다.
 
-| 역할 | 장비 | 주소 | 계정 |
-|---|---|---|---|
-| 체크인 단말기 | 웹캠 있는 노트북 (서버 PC) | `http://localhost:8000/kiosk` ← 카메라는 localhost 또는 HTTPS에서만 동작 | `kiosk` |
-| 학생 | 휴대폰 브라우저 | `http://<노트북 IP>:8000` | `202200001` |
+| 창 | 브라우저 | 주소 | 계정 | 보여 줄 것 |
+|---|---|---|---|---|
+| 창 A (학생) | Chrome 일반 창 | `http://localhost:8000` | `202200001` | 내 예약 → "QR 보기" (QR 발급) |
+| 창 B (관리자) | Chrome 시크릿 창 | `http://localhost:8000/admin` | `admin` | 대시보드·학생 관리·정책·통계 |
+| 창 C (단말기) | Edge 등 다른 브라우저 | `http://localhost:8000/kiosk` | `kiosk` | 웹캠 스캔 화면 |
 
-- [ ] 학교 Wi-Fi에서 휴대폰 → 노트북 접속이 막히면 **휴대폰 핫스팟**에 노트북을 연결
-- [ ] 그래도 안 되면: 노트북 창 A에서 학생 QR을 띄우고 **휴대폰으로 사진을 찍어** 그 사진을 웹캠에 비춤 (QR 토큰은 예약마다 고정이라 사진도 동작, D-29)
+- 같은 노트북 화면에 뜬 QR은 그 노트북 웹캠으로 비출 수 없습니다. 그래서 스캔 화면을 보여 준 뒤, 창 C 개발자 도구(F12) 콘솔에서 **웹캠이 QR을 읽었을 때 부르는 함수 `submitCheckIn("QR 문자열")`**에 1.3 ④에서 출력한 QR 문자열을 넣어 체크인합니다. 화면 문구·서버 API(`POST /api/reservations/{id}/check-in`)·검증은 실제 스캔과 같습니다.
+- QR 문자열은 QR 이미지에 인코딩된 값과 같습니다 (`LSRS|r=<예약ID>|seat=<좌석>|t=<토큰>`, 예약마다 고정, D-29). **Q&A에서 질문이 나오면 이렇게 진행했다고 그대로 설명**하고, 대체한 것은 jsQR 라이브러리가 웹캠 영상에서 문자열을 읽는 단계뿐이고, 체크인 판정(토큰·시간·중복)은 화면과 자동 테스트(3장)로 검증한다고 답합니다.
+- 창 C 콘솔에 처음 붙여 넣을 때 Chrome/Edge가 막으면 안내대로 `allow pasting`을 입력합니다.
 
 ### 1.2 시연 데이터 준비
 
@@ -75,13 +77,17 @@ docker compose exec db mysql -ulsrs -plsrs_pw lsrs -e "UPDATE reservations r JOI
 
 # ③ 노쇼 작업 즉시 실행 (10분 주기를 기다리지 않음 — 스케줄러가 부르는 것과 같은 NoShowService.run())
 python -c "from app.core.database import SessionLocal; from app.core.clock import Clock; from app.services.no_show_service import NoShowService; print('노쇼 처리', NoShowService(SessionLocal(), Clock()).run(), '건')"
+
+# ④ 체크인 QR 문자열 출력 (QR 이미지에 들어 있는 값과 같음) — 1.2 준비 후 1번 실행해 A-05·A-06 줄을 메모장에 복사
+python -c "from app.core.database import SessionLocal; from app.models.reservation import Reservation; from app.models.user import User; from app.services.qr_service import build_payload; db=SessionLocal(); [print(r.seat_number, build_payload(r.id, r.seat_number)) for r in db.query(Reservation).join(User, Reservation.user_id == User.id).filter(User.login_id == '202200001', Reservation.status == 'RESERVED').order_by(Reservation.start_at)]"
 ```
 
 ### 1.4 화면 준비
 
-- [ ] 노트북 **창 A(일반)**: `kiosk` 로그인 → `/kiosk` (카메라 권한 허용, "예약한 학생의 QR 코드를 카메라에 비춰 주세요." 확인)
-- [ ] 노트북 **창 B(시크릿)**: `admin` 로그인 → `/admin` 대시보드
-- [ ] 휴대폰: `202200001` 로그인 → "내 예약"
+- [ ] **창 A(Chrome 일반)**: `202200001` 로그인 → "내 예약"
+- [ ] **창 B(Chrome 시크릿)**: `admin` 로그인 → `/admin` 대시보드
+- [ ] **창 C(Edge 등)**: `kiosk` 로그인 → `/kiosk` (카메라 권한 허용, "예약한 학생의 QR 코드를 카메라에 비춰 주세요." 확인) → F12 콘솔 열어 두기
+- [ ] 1.3 ④ 출력(A-05·A-06 QR 문자열)을 메모장에 붙여 두기
 - [ ] 명령 실행용 PowerShell 창 (1.3 명령 미리 붙여 두기), 테스트 실행용 창 (3장)
 - [ ] IDE에 팀원별 핵심 파일 열어두기 (4장)
 - [ ] GitHub Insights → Contributors / PR 목록(#11~#17) 탭
@@ -90,11 +96,11 @@ python -c "from app.core.database import SessionLocal; from app.core.clock impor
 
 | 계정 | 상태 | 비밀번호 | 용도 |
 |---|---|---|---|
-| `202200001` | 학생 ACTIVE | `Student!234` | 주 시연 계정 (휴대폰): QR·체크인·퇴실 |
+| `202200001` | 학생 ACTIVE | `Student!234` | 주 시연 계정 (창 A): QR·체크인·퇴실 |
 | `202200002` | 학생 ACTIVE, 노쇼 2회(1.2) | `Student!234` | 3회째 노쇼 → 자동 제한·시작 전 예약 취소 |
 | `202200004` | 학생 + 이용 제한 3일 | `Student!234` | (예비) 제한 학생 예약 거부 |
 | `admin` | 관리자 | `Admin!2345` | 대시보드·학생 관리·정책 (창 B) |
-| `kiosk` | 단말기 전용 (ROLE_ADMIN) | `Kiosk!2345` | `/kiosk` 체크인 단말 (창 A) |
+| `kiosk` | 단말기 전용 (ROLE_ADMIN) | `Kiosk!2345` | `/kiosk` 체크인 단말 (창 C) |
 
 ---
 
@@ -107,12 +113,13 @@ python -c "from app.core.database import SessionLocal; from app.core.clock impor
 |---|---|---|
 | 준비 | PowerShell에서 **1.3 ①** 실행 | |
 | US-12 AC1·2 | 창 B 대시보드 "새로고침" | 지표 "이용 인원 0명 · 잔여 좌석 39석", 범례 3색(빈 좌석·사용 중·체크인 대기), **A-05 '체크인 대기'**(주황), "마지막 갱신: … (30초마다 자동 갱신)" |
-| US-07 AC1 | 휴대폰 "내 예약" → A-05 행 **"QR 보기"** | QR 이미지 + "A-05 좌석 · 체크인 단말기에 QR을 보여 주세요." (다시 열어도 같은 QR, D-33) |
-| US-08 AC1 | 휴대폰 QR을 창 A 웹캠에 비춤 | "체크인 완료 — 좌석 A-05 (HH:MM~HH:MM)" (초록) |
+| US-07 AC1 | 창 A "내 예약" → A-05 행 **"QR 보기"** | QR 이미지 + "A-05 좌석 · 체크인 단말기에 QR을 보여 주세요." (다시 열어도 같은 QR, D-33) |
+| US-08 화면 | 창 C 단말기 화면 | 웹캠 영상 + "예약한 학생의 QR 코드를 카메라에 비춰 주세요." + 체크인 가능 시간 "15분"(정책 값) |
+| US-08 AC1 | 창 C 콘솔 `submitCheckIn("<A-05 QR 문자열>")` (1.1 참고) | "체크인 완료 — 좌석 A-05 (HH:MM~HH:MM)" (초록) |
 | US-12 AC3 | 창 B "새로고침" | **A-05 '사용 중'**, "이용 인원 1명", 가동률 2.5% |
-| US-08 AC2 | 결과 문구가 사라지고 5초쯤 뒤 같은 QR을 다시 비춤 | "이미 체크인된 예약입니다." |
-| US-08 AC3 | 휴대폰 A-06(D+1 13:00) "QR 보기" → 비춤 | "체크인은 예약 시작부터 15분 이내에만 가능합니다. (체크인 가능 시간: 13:00 ~ 13:15 전)" |
-| US-08 AC2 보충 | (시간 여유 시) LSRS가 아닌 아무 QR(예: 웹 주소 QR)을 비춤 | "LSRS 체크인 QR이 아닙니다. 내 예약 화면의 QR을 보여 주세요." |
+| US-08 AC2 | 같은 명령을 한 번 더 실행 | "이미 체크인된 예약입니다." |
+| US-08 AC3 | 창 A A-06(D+1 13:00) "QR 보기" → 창 C 콘솔 `submitCheckIn("<A-06 QR 문자열>")` | "체크인은 예약 시작부터 15분 이내에만 가능합니다. (체크인 가능 시간: 13:00 ~ 13:15 전)" |
+| US-08 AC2 보충 | (시간 여유 시) 창 C 콘솔 `submitCheckIn("https://example.com")` (LSRS가 아닌 QR 내용) | "LSRS 체크인 QR이 아닙니다. 내 예약 화면의 QR을 보여 주세요." |
 
 > 잘못된 토큰(위조 QR) 거부(400 INVALID_QR), 타인 QR 조회 403(US-07 AC3)은 화면으로 만들기 어려워 **자동 테스트로 제시** (3장).
 > US-12 D-52: 화면을 열어 두면 30초마다 자동으로 바뀝니다. "새로고침"은 바로 보여 주기 위한 버튼입니다.
@@ -124,7 +131,7 @@ python -c "from app.core.database import SessionLocal; from app.core.clock impor
 | AC2 | 좌석번호 `A-05` → 검색 | `202200001` 1명, 예약 칸 "A-05 · … · 체크인 완료" (지금 점유 + 오늘 남은 예약 기준, D-43) |
 | AC3 | 학번 `202299999` → 검색 | "검색 결과가 없습니다." (오류 아님) |
 
-### US-19 퇴실 ⏱ 2:30~3:00 — 휴대폰
+### US-19 퇴실 ⏱ 2:30~3:00 — 창 A
 | AC | 입력 | 보여야 할 것 |
 |---|---|---|
 | AC1 | "내 예약" → A-05 행 **"퇴실"** → 확인 창 "A-05 좌석에서 퇴실할까요? 퇴실하면 좌석이 반환됩니다." | "퇴실했습니다. 좌석이 반환되었으며 노쇼 패널티는 없습니다." → 상태 '이용 완료', 창 B 새로고침하면 A-05 '빈 좌석' |
@@ -137,7 +144,7 @@ python -c "from app.core.database import SessionLocal; from app.core.clock impor
 | AC1 | **1.3 ③** 실행 (스케줄러가 10분마다 부르는 것과 같은 함수) | 터미널 "노쇼 처리 1 건" → 창 B 새로고침하면 A-07 '빈 좌석' |
 | AC2 | 창 B 학생 관리 → 학번 `202200002` 검색 | 노쇼 **3**, 이용 제한 "YYYY-MM-DD HH:MM까지" (처리 시각 + 3일) |
 | D-51 | 같은 행의 예약 칸 | "현재·예정 예약 없음" ← D+1 A-08 예약도 **자동 취소됨** (노쇼 횟수는 늘지 않음) |
-| AC2 확인 | 휴대폰 로그아웃 → `202200002` 로그인 → 아무 좌석 예약 | "이용 제한 중이라 예약할 수 없습니다. 해제일: YYYY-MM-DD HH:MM" |
+| AC2 확인 | 창 A 로그아웃 → `202200002` 로그인 → 아무 좌석 예약 | "이용 제한 중이라 예약할 수 없습니다. 해제일: YYYY-MM-DD HH:MM" |
 | AC3·4 | (설명) 3일 뒤 자동 해제, 15분·3일 경계 | 자동 테스트 (FixedClock으로 10:14 처리 안 함 / 10:15 처리, 해제 정각) |
 
 > 같은 학생 화면 "내 예약"에서 A-07 '자동 취소', A-08 '취소'로 보여 줘도 됩니다.
@@ -147,20 +154,20 @@ python -c "from app.core.database import SessionLocal; from app.core.clock impor
 |---|---|---|
 | US-14 AC2 | `202200002` 행 "제한 해제" → 확인 | "처리되었습니다." → 이용 제한 '없음' (노쇼 3은 그대로) |
 | US-14 AC3 | 같은 행 "노쇼 초기화" → 확인 | 노쇼 **0** (이력은 보존, 진행 중 제한은 풀지 않음) |
-| US-14 AC2 확인 | 휴대폰 `202200002`로 다시 예약 | 예약 성공 |
+| US-14 AC2 확인 | 창 A(`202200002` 로그인 상태)에서 다시 예약 | 예약 성공 |
 | US-11 AC3 | 학번 `202200001` 검색 → A-09 "강제 취소" → 사유 선택 없이 "확인" | 브라우저가 "사유 선택" 칸을 먼저 막음 (서버도 400 "취소 사유를 선택해 주세요.") |
 | US-11 AC2 | 사유 '시설 점검' + **"노쇼 패널티 부여"** 체크 → 확인 | "처리되었습니다." → `202200001` 노쇼 **1**, A-09 사라짐 (좌석 즉시 반환) |
 | US-14 AC1 | `202200001` "제한 설정" → 날짜 = D → 확인 | 이용 제한 "D+1 00:00까지", D+1 **A-06 예약 자동 취소** (D-51) → 바로 "제한 해제" |
 
 > US-11 AC1(패널티 없이 취소)은 AC2와 같은 화면에서 체크만 빼면 됩니다. 시간이 남으면 시연, 아니면 자동 테스트.
 
-### US-15 정책 전환 ⏱ 5:00~5:45 — 창 B `/admin/policy` + 휴대폰
+### US-15 정책 전환 ⏱ 5:00~5:45 — 창 B `/admin/policy` + 창 A
 | AC | 입력 | 보여야 할 것 |
 |---|---|---|
 | AC1 | "시험 기간 정책 사용" 체크 → 저장 | "시험 기간 정책을 저장했습니다. 새 예약부터 적용됩니다." |
-| AC1·3 | 휴대폰 좌석 조회 D+1 10시~14시 | 정책 줄 "시험 기간 · 예약 가능 기간 당일~다음 날 · 최대 예약 3시간 · …" + "시험 기간에는 최대 3시간까지 예약할 수 있습니다. (현황 확인만 가능해요)" |
+| AC1·3 | 창 A 좌석 조회 D+1 10시~14시 | 정책 줄 "시험 기간 · 예약 가능 기간 당일~다음 날 · 최대 예약 3시간 · …" + "시험 기간에는 최대 3시간까지 예약할 수 있습니다. (현황 확인만 가능해요)" |
 | AC3 | D+2 조회 | "당일~다음 날(MM월 DD일)까지만 조회할 수 있습니다. …" |
-| AC2 | 체크 해제 → 저장 → 휴대폰 다시 조회 | "평상시 정책을 저장했습니다. …" → 정책 줄 "평상시 · … 오늘부터 7일 후까지 · 최대 예약 4시간" (코드 변경 없음) |
+| AC2 | 체크 해제 → 저장 → 창 A 다시 조회 | "평상시 정책을 저장했습니다. …" → 정책 줄 "평상시 · … 오늘부터 7일 후까지 · 최대 예약 4시간" (코드 변경 없음) |
 
 > 잘못된 값(최대 시간 0 등) 400, 기존 예약 유지(소급 없음, D-45)는 자동 테스트.
 > 시간이 넘치면 줄일 후보: US-08 AC2 보충, US-14 AC1, US-15 AC3.
@@ -194,7 +201,7 @@ python -c "from app.core.database import SessionLocal; from app.core.clock impor
 통합 테스트는 `TEST_DATABASE_URL`이 필요합니다 (PowerShell):
 `$env:TEST_DATABASE_URL="mysql+pymysql://lsrs:lsrs_pw@127.0.0.1:3306/lsrs_test?charset=utf8mb4"` → `pytest -m integration -v` (9 passed)
 
-데모 직전 한 번에 확인: `pytest -v` → 통과 개수 화면(238 passed, 9 skipped)을 캡처해 두면 Q&A에서 바로 보여줄 수 있어요. skipped 9개 = MySQL 통합 테스트(따로 실행).
+데모 직전 한 번에 확인: `pytest -v` → 통과 개수 화면(243 passed, 9 skipped)을 캡처해 두면 Q&A에서 바로 보여줄 수 있어요. skipped 9개 = MySQL 통합 테스트(따로 실행).
 
 ---
 
@@ -208,7 +215,7 @@ python -c "from app.core.database import SessionLocal; from app.core.clock impor
 
 | 담당 | 열어둘 파일·함수 | 꼭 설명할 "왜" | 예상 질문 |
 |---|---|---|---|
-| 조성민 (US-08·10, 공유 부품) | `services/checkin_service.py` `check_in` / `services/no_show_service.py` `run`, `_auto_cancel`, `apply_penalty` / `restriction_service.py` `cancel_upcoming_reservations` | 체크인은 왜 **예약만** 잠그고 노쇼는 **회원 → 예약** 순서인가(D-36, 교착 방지) / 잠근 **뒤에 상태를 다시 확인**하는 이유(체크인 vs 자동 취소 하나만 확정) / 노쇼 이중 집계를 어떻게 막나(재확인 + `reservation_id` UNIQUE) / 스케줄러에 로직을 두지 않은 이유(D-37, 시간 조작 테스트) | "마감 직전에 체크인과 자동 취소가 동시에 오면?" "서버가 꺼져 있던 동안 밀린 노쇼는?" "왜 3회째부터 매번 제한?" |
+| 조성민 (US-08·10·16·17, 공유 부품) | `services/checkin_service.py` `check_in` / `services/no_show_service.py` `run`, `_auto_cancel`, `apply_penalty` / `restriction_service.py` `cancel_upcoming_reservations` / `admin_service.py` `StatisticsService.statistics`, `AdminUserService.change_role` | 체크인은 왜 **예약만** 잠그고 노쇼는 **회원 → 예약** 순서인가(D-36, 교착 방지) / 잠근 **뒤에 상태를 다시 확인**하는 이유(체크인 vs 자동 취소 하나만 확정) / 노쇼 이중 집계를 어떻게 막나(재확인 + `reservation_id` UNIQUE) / 스케줄러에 로직을 두지 않은 이유(D-37, 시간 조작 테스트) / 가동률 식: 운영시간 안의 체크인~퇴실(미퇴실이면 min(종료, 지금)) ÷ (좌석 수 × 운영 분)(D-54) / 권한 회수가 바로 반영되는 이유(요청마다 DB에서 역할 확인, D-46), 본인 권한 변경은 400 `CANNOT_CHANGE_OWN_ROLE` | "마감 직전에 체크인과 자동 취소가 동시에 오면?" "서버가 꺼져 있던 동안 밀린 노쇼는?" "왜 3회째부터 매번 제한?" "체크인 안 한 예약은 가동률에 들어가나요?" "권한 회수하면 이미 로그인한 관리자는?" |
 | 김현진 (US-07·12·15) | `services/qr_service.py` `qr_token`, `get_qr` / `admin_service.py` `AdminDashboardService.dashboard` / `policy_service.py` `update` | QR 토큰을 왜 HMAC으로 만들고 DB엔 해시만 저장하나(D-29, 위조 방지·재발급 없음) / 대시보드를 왜 3상태로(D-42), 가동률 식 / 정책 변경이 왜 코드 수정 없이 반영되나(조회·예약이 매번 정책을 읽음), 기존 예약은 왜 안 바꾸나(D-45) | "QR을 캡처해서 남이 쓰면?" "체크인 대기는 언제 빈 좌석이 되나요?" |
 | 남준혁 (US-11·13·14·19) | `admin_service.py` `AdminReservationService.cancel`, `AdminUserService.list_users` / `restriction_service.py` `set_manual`, `release` / `reservation_service.py` `checkout` | 사유와 패널티를 왜 따로 고르나(D-39) / 사용 중 예약도 강제 취소되는 근거(D-40) / 제한 시 시작 전 예약을 왜 취소하나(D-44·51) / 좌석번호 검색 범위(D-43) / 퇴실은 왜 노쇼를 안 올리나 | "제한을 풀면 취소된 예약은 돌아오나요?" "노쇼 초기화하면 이력은?" |
 
