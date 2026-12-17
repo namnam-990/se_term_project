@@ -77,7 +77,9 @@ async function updateAuthNavigation() {
   });
   if (!getCookie("csrf_token")) return;
   try {
-    await api("/api/auth/me", { redirectOnUnauthorized: false });
+    const user = await api("/api/auth/me", { redirectOnUnauthorized: false });
+    const dashboard = document.getElementById("home-admin-dashboard");
+    if (dashboard) dashboard.hidden = user.role !== "ROLE_ADMIN";
     login.hidden = true;
     logout.hidden = false;
   } catch (_) {
